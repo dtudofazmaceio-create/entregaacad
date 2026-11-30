@@ -563,7 +563,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
    ========================================================= */
 const APP_SOURCE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 const APP = 'EntregaAcadêmica';
-const APP_VERSION = '5.7';           // versão deste arquivo
+const APP_VERSION = '5.8';           // versão deste arquivo
 const SHORT_LINK_MIN = '5.1';        // versão publicada mínima que entende links curtos (#/e/…)
 const verNum = v => String(v || '0').split('.').map(Number).reduce((a, n, i) => a + n / Math.pow(1000, i), 0);
 const TAG = '[EA]';
@@ -1320,8 +1320,9 @@ async function doLogin(user, pw, keep) {
   const contas = {};
   for (const [cid, cf] of Object.entries(u.cofres || {})) contas[cid] = {token: await unseal(k.key, cf.box), login: conf.contas[cid]?.login || cid, versao: cf.versao};
   if (!contas[u.conta]) throw new Error('Seu acesso ainda não tem armazenamento configurado. Fale com o administrador.');
+  let pagesTok = null; if (u.papel === 'admin' && conf.pages?.cofres?.[user]) { try { pagesTok = await unseal(k.key, conf.pages.cofres[user]); } catch {} }
   let sis = null, sisFalhou = false; if (conf.sisPub && u.chaveSis) { try { sis = await unseal(k.key, u.chaveSis.box); } catch { sisFalhou = true; } }
-  const sess = {user, nome:u.nome, papel:u.papel, conta:u.conta, contas, keep, trocar, desde:Date.now(), sis, sisFalhou};
+  const sess = {user, nome:u.nome, papel:u.papel, conta:u.conta, contas, keep, trocar, desde:Date.now(), sis, sisFalhou, pagesTok};
   clearLocalData(); sessStore.set(sess); S.conf = conf; store.set('conf', conf); applySession(sess);
   S.mustChange = trocar ? k.raw : null;
   S.perfil = null; S.perfilEtag = null; loadPerfil().catch(() => {}); ensureLinkKeys().catch(() => {}).then(() => ensureInstituicoes()).catch(() => {}).then(() => ensureChaveSistema()).catch(() => {}).then(() => ensureIndicacao()).catch(() => {}).then(() => autoUpdatePublished());
@@ -1673,13 +1674,103 @@ function checkStale() {
     footer:`<button class="btn ghost" data-close>Depois</button><button class="btn primary" id="stOk">${ic('refresh')} Atualizar agora</button>`,
     onMount(m) { m.$('#stOk').onclick = go2; }});
 }
+/* ---------- publicação no GitHub Pages (links abrem direto, sem "One more step") ---------- */
+// Precisa de um token clássico com a permissão "repo" (só o administrador informa, uma vez).
+// O token fica cifrado para cada administrador e é usado para republicar a cada nova versão.
+const utf8b64 = str => b64e(te.encode(str));
+async function ghPutFile(o, r, path, content, token, branch) {
+  let sha; try { sha = (await gh(`/repos/${o}/${r}/contents/${path}?ref=${branch}`, {token})).data.sha; } catch (e) { if (e.status !== 404) throw e; }
+  await withRetry(() => gh(`/repos/${o}/${r}/contents/${path}`, {method:'PUT', token, body:{message:`${APP} ${APP_VERSION}`, content:utf8b64(content), branch, ...(sha ? {sha} : {})}}));
+}
+async function publicaPages(token, onPasso = () => {}) {
+  onPasso('Verificando o token…');
+  const me = await gh('/user', {token}), login = me.data.login;
+  const scopes = (me.headers.get('X-OAuth-Scopes') || '').split(',').map(x => x.trim());
+  if (me.headers.get('X-OAuth-Scopes') != null && !scopes.includes('repo')) throw new Error('Este token não tem a permissão "repo". Gere um token clássico marcando "repo".');
+  let repo = S.conf.pages?.owner === login ? S.conf.pages.repo : 'entregas', info = null;
+  for (let t = 0; t < 4; t++) {
+    try {
+      info = (await gh(`/repos/${login}/${repo}`, {token})).data;
+      // repositório com esse nome que não é do sistema: usa outro nome
+      if (S.conf.pages?.repo !== repo) {
+        let nosso = false; try { const f = (await gh(`/repos/${login}/${repo}/contents/index.html`, {token})).data; nosso = atob(f.content.replace(/\s/g, '')).includes('ea-boot'); } catch (e) { nosso = e.status === 404 && info.size === 0; }
+        if (!nosso) { repo = 'entregas-' + (t ? Math.random().toString(36).slice(2, 6) : 'app'); info = null; continue; }
+      }
+      break;
+    } catch (e) {
+      if (e.status !== 404) throw e;
+      onPasso('Criando o repositório público…');
+      info = (await gh('/user/repos', {method:'POST', token, body:{name:repo, description:`${APP} — aplicativo publicado`, private:false, auto_init:true, has_issues:false, has_wiki:false, has_projects:false}})).data;
+      await sleep(2000); break;
+    }
+  }
+  if (!info) throw new Error('Não foi possível escolher um nome de repositório livre.');
+  const branch = info.default_branch || 'main';
+  onPasso('Enviando o aplicativo…');
+  await ghPutFile(login, repo, 'index.html', sourceWithBoot({cfg:BOOT.cfg, owner:BOOT.owner, inst:S.conf?.instituicao || ''}), token, branch);
+  try { await gh(`/repos/${login}/${repo}/contents/.nojekyll?ref=${branch}`, {token}); } catch (e) { if (e.status === 404) await ghPutFile(login, repo, '.nojekyll', '', token, branch); }
+  onPasso('Ativando o GitHub Pages…');
+  try { await gh(`/repos/${login}/${repo}/pages`, {method:'POST', token, body:{source:{branch, path:'/'}}}); }
+  catch (e) { if (e.status !== 409 && e.status !== 422) throw e; }   // 409/422: já estava ativo
+  let url = `https://${login.toLowerCase()}.github.io/${repo}/`;
+  try { const pg = (await gh(`/repos/${login}/${repo}/pages`, {token})).data; if (pg.html_url) url = pg.html_url.replace(/\/?$/, '/'); } catch {}
+  onPasso('Salvando o endereço…');
+  await saveConfig(async c => {
+    const cof = {};
+    for (const [k, u] of Object.entries(c.usuarios)) if (u.papel === 'admin' && u.pub) cof[k] = await seal(u.pub, token);
+    c.pages = {owner:login, repo, url, versao:APP_VERSION, em:new Date().toISOString(), cofres:cof};
+    c.linkBase = url;
+    registrar(c, `Publicou o app no GitHub Pages: ${url}`);
+  });
+  S.sess.pagesTok = token; sessStore.set(S.sess);
+  return url;
+}
+// republica no Pages quando um administrador entra com uma versão nova
+async function atualizaPages() {
+  const pg = S.conf?.pages; if (!isAdmin() || !pg || !S.sess.pagesTok || verNum(pg.versao) >= verNum(APP_VERSION)) return;
+  const token = S.sess.pagesTok;
+  const info = (await gh(`/repos/${pg.owner}/${pg.repo}`, {token})).data;
+  await ghPutFile(pg.owner, pg.repo, 'index.html', sourceWithBoot({cfg:BOOT.cfg, owner:BOOT.owner, inst:S.conf?.instituicao || ''}), token, info.default_branch || 'main');
+  await saveConfig(async c => {
+    c.pages = {...c.pages, versao:APP_VERSION, em:new Date().toISOString(), cofres:{...(c.pages?.cofres || {})}};
+    for (const [k, u] of Object.entries(c.usuarios)) if (u.papel === 'admin' && u.pub && !c.pages.cofres[k]) c.pages.cofres[k] = await seal(u.pub, token);
+  });
+}
+function pagesDialog() {
+  const pg = S.conf.pages;
+  modal({title:'Link direto para alunos e professores', body:`
+    <p style="color:var(--text-2);margin-bottom:12px">Hoje os links abrem primeiro uma página de aviso em inglês (“One more step”) do serviço gist.githack.com. Publicando o app no <b>GitHub Pages</b>, todos os links passam a abrir <b>direto</b> no sistema.</p>
+    <ol class="small" style="margin:0 0 14px 18px;color:var(--text-2);line-height:1.7">
+      <li>Entre no GitHub com a <b>conta da instituição</b> e <a href="https://github.com/settings/tokens/new?scopes=repo&description=EntregaAcademica-Pages" target="_blank" rel="noopener">gere um token clássico</a> com a permissão <b>repo</b> (sem validade, ou com validade longa).</li>
+      <li>Cole o token abaixo e clique em Publicar. O sistema cria o repositório público, publica o app e ativa o GitHub Pages.</li>
+    </ol>
+    <div class="field" style="margin:0"><label for="pgTok">Token do GitHub (permissão repo)</label><input class="input" id="pgTok" type="password" spellcheck="false" placeholder="ghp_…"><span class="hint">Fica guardado cifrado, só para administradores, e é usado para republicar o app a cada nova versão.</span></div>
+    <p class="small" id="pgPasso" style="margin-top:12px;color:var(--primary);font-weight:600"></p>`,
+    footer:`<button class="btn ghost" data-close>Cancelar</button><button class="btn primary" id="pgOk">${ic('globe')} ${pg ? 'Republicar' : 'Publicar'}</button>`,
+    onMount(m) {
+      m.$('#pgOk').onclick = async () => {
+        const token = m.$('#pgTok').value.trim(); if (!token) return toast('Cole o token do GitHub', 'error');
+        const b = m.$('#pgOk'); busy(b, true, 'Publicando…');
+        try {
+          const url = await publicaPages(token, t => { m.$('#pgPasso').textContent = t; });
+          m.close();
+          modal({title:'Link direto ativado!', size:'sm', body:`<p style="color:var(--text-2);margin-bottom:12px">O app foi publicado em:</p><div class="input-group"><input class="input selectable" readonly value="${esc(url)}"><button class="btn" id="pgCp">${ic('copy')}</button></div>
+            <p class="small muted" style="margin-top:12px">O GitHub leva de 1 a 3 minutos para colocar a página no ar na primeira vez. A partir de agora, os links novos de atividades, convites e indicações abrem direto. <b>Links enviados antes continuam funcionando</b>, mas ainda passam pela página de aviso — se quiser, reenvie os mais importantes.</p>`,
+            footer:`<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">${ic('external')} Abrir</a><button class="btn primary" data-close>Entendi</button>`, onMount(m2) { m2.$('#pgCp').onclick = () => copyText(url, 'Endereço copiado'); }});
+          if (location.hash.startsWith('#/admin/sistema')) admSistema();
+        } catch (e) { busy(b, false); m.$('#pgPasso').textContent = ''; toast(e.status ? friendlyError(e) : e.message, 'error', 7000); }
+      };
+    }});
+}
+window.pagesDialog = pagesDialog;
 async function autoUpdatePublished() {
   if (!isAdmin() || !S.conf?.appUrl || S.autoPub) return;
-  if (verNum(APP_VERSION) <= verNum(S.conf.appVersion)) return;
+  if (verNum(APP_VERSION) <= verNum(S.conf.appVersion)) { atualizaPages().catch(() => {}); return; }
   S.autoPub = true;
   try {
     toast(`Atualizando o app publicado para a versão ${APP_VERSION}…`, 'info', 4000);
     await publishApp();
+    await atualizaPages().catch(e => toast('Não foi possível atualizar o app no GitHub Pages: ' + friendlyError(e), 'error', 7000));
     toast('App publicado atualizado. Pode levar alguns minutos para todos verem a nova versão.', 'success', 6000);
     if (S.currentDetail) paintDetail(S.currentDetail);
   } catch (e) { toast('Não foi possível atualizar o app publicado: ' + friendlyError(e), 'error', 7000); }
@@ -1736,6 +1827,8 @@ function bindQrBox(root, link) {
 
 /* ---------- link de compartilhamento ---------- */
 function appBase() {
+  // endereço próprio (GitHub Pages) primeiro: abre direto, sem a página de aviso do githack
+  if (S.conf?.linkBase) return S.conf.linkBase;
   if (S.conf?.appUrl) return S.conf.appUrl.split('#')[0];
   if (/^https?:/.test(location.protocol) && !/^(localhost|127\.)/.test(location.hostname)) return location.href.split('#')[0];
   return null;
@@ -2031,6 +2124,7 @@ function paintPainel() {
       </div>
     </section>
     ${avisoPlano()}
+    ${isAdmin() && !S.conf?.linkBase && appBase() ? `<div class="callout warn" style="margin-bottom:18px;align-items:center">${ic('globe')}<div style="flex:1"><b>Os links ainda abrem uma página de aviso em inglês</b> (“One more step”) antes do sistema. Ative o link direto para alunos e professores entrarem sem esse passo.</div><button class="btn sm primary" onclick="pagesDialog()">Ativar link direto</button></div>` : ''}
     ${(S.conf?.usuarios?.[S.sess.user]?.nome || '').includes('@') ? `<div class="callout warn" style="margin-bottom:18px;align-items:center">${ic('users')}<div style="flex:1"><b>Seu nome está cadastrado como e-mail.</b> ${isAdmin() ? 'Corrija para ser chamado(a) pelo nome em todo o sistema e nas mensagens aos alunos.' : 'Peça ao administrador para corrigir seu cadastro.'}</div>${isAdmin() ? '<button class="btn sm primary" id="hNome">Corrigir meu nome</button>' : ''}</div>` : ''}
     ${needUrl && !empty ? `<div class="callout warn" style="margin-bottom:18px">${ic('globe')}<div><b>Falta um passo para gerar os links dos alunos:</b> ${isAdmin() ? 'publique o app em <a href="#/admin/sistema">Administração → Sistema</a>.' : 'peça ao administrador para publicar o app.'}</div></div>` : ''}
     ${notifPend && !empty ? `<div class="callout info" style="margin-bottom:18px;align-items:center">${ic('bell')}<div style="flex:1"><b>Receba um aviso a cada entrega</b>, mesmo com o app em segundo plano.</div><button class="btn sm primary" id="hNotif">Ativar alertas</button></div>` : ''}
@@ -3207,17 +3301,15 @@ function admSistema() {
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="sPub">${ic('upload')} ${c.appUrl ? 'Atualizar app publicado' : 'Publicar app'}</button>${c.appUrl ? `<a class="btn" href="${esc(c.appUrl)}" target="_blank" rel="noopener">${ic('external')} Abrir</a>` : ''}</div>
       <div class="info-list" style="margin:14px 0 4px"><div><span>Versão publicada</span><b>${esc(c.appVersion || 'anterior à 5.1')}${c.publicadoEm ? ' · ' + fmtDT(c.publicadoEm) : ''}</b></div><div><span>Versão deste aparelho</span><b>${APP_VERSION}</b></div><div><span>Links dos alunos</span><b>${verNum(c.appVersion) >= verNum(SHORT_LINK_MIN) ? 'curtos' : 'longos (atualize o app para usar links curtos)'}</b></div></div>
       <p class="hint" style="margin-top:10px">A atualização é automática quando um administrador entra com uma versão mais nova. Também é possível usar “Atualizar” manualmente sempre que receber uma nova versão do arquivo do sistema: abra a nova versão logado como administrador e clique aqui. O endereço não muda.</p></section>
-    <section class="card form-card"><h3>${ic('link')} Endereço dos links dos alunos <span class="badge ${c.linkBase ? 'success' : 'warn'}">${c.linkBase ? 'configurado' : 'recomendado'}</span></h3>
-      <p>O gist.githack.com mostra uma página de aviso (“One more step”) antes de abrir o app, e o aluno precisa clicar em “Open the page”. Para o link abrir <b>direto na página de envio</b>, hospede uma cópia do app num endereço próprio e informe-o aqui.</p>
-      <ol class="small" style="margin:0 0 12px 18px;color:var(--text-2);line-height:1.7">
-        <li>Clique em <b>Baixar app configurado</b> (arquivo <code>index.html</code>).</li>
-        <li>No GitHub da instituição, crie um repositório <b>público</b> (ex.: <code>entregas</code>) e envie esse arquivo (<i>Add file → Upload files</i>).</li>
-        <li>No repositório: <i>Settings → Pages → Deploy from a branch → main / (root) → Save</i>. Aguarde 1–2 minutos.</li>
-        <li>Cole abaixo o endereço gerado, ex.: <code>https://sua-conta.github.io/entregas/</code>, e salve.</li>
-      </ol>
+    <section class="card form-card"><h3>${ic('link')} Link direto (sem página de aviso) <span class="badge ${c.pages ? 'success' : c.linkBase ? 'info' : 'warn'}">${c.pages ? 'GitHub Pages ativo' : c.linkBase ? 'endereço próprio' : 'recomendado'}</span></h3>
+      <p>Pelo gist.githack.com, os links abrem primeiro uma página de aviso em inglês (“One more step”). Publicando no <b>GitHub Pages</b>, links de atividades, convites, indicações e o acesso dos professores abrem <b>direto</b> — e o app é republicado sozinho a cada nova versão.</p>
+      ${c.pages ? `<div class="info-list" style="margin:0 0 12px"><div><span>Endereço</span><b class="selectable" style="word-break:break-all">${esc(c.pages.url)}</b></div><div><span>Versão publicada</span><b>${esc(c.pages.versao)} · ${esc(fmtDT(c.pages.em))}</b></div><div><span>Atualização automática</span><b>${S.sess.pagesTok ? 'ativa neste acesso' : 'entre novamente para ativar'}</b></div></div>` : ''}
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" onclick="pagesDialog()">${ic('globe')} ${c.pages ? 'Republicar / trocar token' : 'Ativar link direto'}</button>${c.pages ? `<a class="btn" href="${esc(c.pages.url)}" target="_blank" rel="noopener">${ic('external')} Abrir</a>` : ''}</div>
+      <details style="margin-top:16px"><summary class="small" style="cursor:pointer;color:var(--text-2)">Usar outra hospedagem (manual)</summary><div style="margin-top:12px">
+      <p class="small muted" style="margin-bottom:10px">Baixe o app configurado, publique o arquivo <code>index.html</code> em qualquer hospedagem (Netlify, site da escola…) e informe o endereço abaixo. Nesse caso, reenvie o arquivo a cada nova versão.</p>
       <div style="margin-bottom:12px"><button class="btn" id="sDlApp">${ic('download')} Baixar app configurado</button></div>
       <div class="input-group"><input class="input" id="sLinkBase" placeholder="https://sua-conta.github.io/entregas/" value="${esc(c.linkBase || '')}"><button class="btn" id="sLinkOk">Salvar</button></div>
-      <p class="hint" style="margin-top:8px">Serve qualquer hospedagem que entregue o arquivo como página (GitHub Pages, Netlify, site da escola). O link do aluno já informa qual sistema usar, então funciona mesmo se a cópia estiver desatualizada; para professores, baixe e reenvie o arquivo quando atualizar o sistema. Deixe vazio para voltar ao endereço do githack.</p></section>
+      <p class="hint" style="margin-top:8px">Serve qualquer hospedagem que entregue o arquivo como página (GitHub Pages, Netlify, site da escola). O link do aluno já informa qual sistema usar, então funciona mesmo se a cópia estiver desatualizada; para professores, baixe e reenvie o arquivo quando atualizar o sistema. Deixe vazio para voltar ao endereço do githack.</p>      </div></details></section>
     <section class="card form-card"><h3>${ic('phone')} Acesso em outros aparelhos</h3><p>Administradores e professores entram de qualquer aparelho só com usuário e senha — os tokens ficam cifrados na configuração e são liberados no login. Tudo é sincronizado: atividades, entregas, avaliações, itens lidos e preferências.</p>
       <div class="field"><span class="label">Endereço do sistema (recomendado)</span><span class="hint">Abra no novo aparelho e entre normalmente.</span></div>
       <div class="field" style="margin-bottom:0"><label for="sCode">Código de conexão</label><div class="input-group"><input class="input selectable" id="sCode" readonly value="${esc(bootCode())}" style="font-family:var(--mono);font-size:12.5px"><button class="btn" id="sCodeCp">${ic('copy')}</button></div><span class="hint">Use se abrir o arquivo do sistema localmente num aparelho novo: “Conectar a um sistema existente” → cole o código. Ele não contém senhas nem tokens.</span></div></section>
