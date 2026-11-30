@@ -133,6 +133,8 @@ select.input{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xml
 .callout.warn .ic{color:var(--warn)}
 .callout.info{background:var(--info-50);color:var(--text-2);border:1px solid color-mix(in srgb,var(--info) 25%,transparent)}
 .callout.info .ic{color:var(--info)}
+.callout.success{background:var(--success-50);color:var(--text-2);border:1px solid color-mix(in srgb,var(--success) 25%,transparent)}
+.callout.success .ic{color:var(--success)}
 .callout.danger{background:var(--danger-50);color:var(--text-2)}
 .callout.danger .ic{color:var(--danger)}
 .av{--h:210;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:13px;flex:none;background:hsl(var(--h) 60% 92%);color:hsl(var(--h) 55% 32%)}
@@ -525,6 +527,11 @@ select.input{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xml
 .ob-step>div{flex:1;min-width:0}.ob-step b{display:block}.ob-step small{color:var(--muted);font-size:13px}
 .ob-extra{display:flex;gap:8px;flex-wrap:wrap;padding-top:14px;border-top:1px solid var(--border)}
 @media (max-width:860px){.home-hero{padding:20px}.home-hero h2{font-size:23px}.hh-actions .btn{flex:1 1 auto}.home-atvs{grid-template-columns:1fr}.home-atv{border-right:0}}
+.qr-box{display:flex;gap:18px;align-items:center;flex-wrap:wrap;padding:16px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface-2)}
+.qr-img{background:#fff;padding:8px;border-radius:12px;line-height:0;flex:none;box-shadow:var(--shadow-sm)}
+.qr-img svg{width:180px;height:180px}
+.qr-side{flex:1;min-width:220px}
+.qr-side b{display:block;margin-bottom:4px}
 .bol-wrap{overflow:auto;max-width:100%}
 .bol{border-collapse:collapse;width:100%;font-size:13.5px}
 .bol th,.bol td{padding:9px 12px;border-bottom:1px solid var(--border);text-align:center;white-space:nowrap}
@@ -542,6 +549,11 @@ select.input{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xml
 <div id="app"></div>
 <div id="modal-root"></div>
 <div id="toasts" aria-live="polite"></div>
+<script>/* QR Code Generator for JavaScript — qrcode-generator 1.4.4 (MIT) */
+// Copyright (c) 2009 Kazuhiko Arase
+// Licensed under the MIT license:
+var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],f={},c=function(t,r){o=function(t){for(var r=new Array(t),e=0;e<t;e+=1){r[e]=new Array(t);for(var n=0;n<t;n+=1)r[e][n]=null}return r}(i=4*e+17),l(0,0),l(i-7,0),l(0,i-7),s(),h(),d(t,r),e>=7&&v(t),null==a&&(a=p(e,n,u)),w(a,r)},l=function(t,r){for(var e=-1;e<=7;e+=1)if(!(t+e<=-1||i<=t+e))for(var n=-1;n<=7;n+=1)r+n<=-1||i<=r+n||(o[t+e][r+n]=0<=e&&e<=6&&(0==n||6==n)||0<=n&&n<=6&&(0==e||6==e)||2<=e&&e<=4&&2<=n&&n<=4)},h=function(){for(var t=8;t<i-8;t+=1)null==o[t][6]&&(o[t][6]=t%2==0);for(var r=8;r<i-8;r+=1)null==o[6][r]&&(o[6][r]=r%2==0)},s=function(){for(var t=B.getPatternPosition(e),r=0;r<t.length;r+=1)for(var n=0;n<t.length;n+=1){var i=t[r],a=t[n];if(null==o[i][a])for(var u=-2;u<=2;u+=1)for(var f=-2;f<=2;f+=1)o[i+u][a+f]=-2==u||2==u||-2==f||2==f||0==u&&0==f}},v=function(t){for(var r=B.getBCHTypeNumber(e),n=0;n<18;n+=1){var a=!t&&1==(r>>n&1);o[Math.floor(n/3)][n%3+i-8-3]=a}for(n=0;n<18;n+=1){a=!t&&1==(r>>n&1);o[n%3+i-8-3][Math.floor(n/3)]=a}},d=function(t,r){for(var e=n<<3|r,a=B.getBCHTypeInfo(e),u=0;u<15;u+=1){var f=!t&&1==(a>>u&1);u<6?o[u][8]=f:u<8?o[u+1][8]=f:o[i-15+u][8]=f}for(u=0;u<15;u+=1){f=!t&&1==(a>>u&1);u<8?o[8][i-u-1]=f:u<9?o[8][15-u-1+1]=f:o[8][15-u-1]=f}o[i-8][8]=!t},w=function(t,r){for(var e=-1,n=i-1,a=7,u=0,f=B.getMaskFunction(r),c=i-1;c>0;c-=2)for(6==c&&(c-=1);;){for(var g=0;g<2;g+=1)if(null==o[n][c-g]){var l=!1;u<t.length&&(l=1==(t[u]>>>a&1)),f(n,c-g)&&(l=!l),o[n][c-g]=l,-1==(a-=1)&&(u+=1,a=7)}if((n+=e)<0||i<=n){n-=e,e=-e;break}}},p=function(t,r,e){for(var n=A.getRSBlocks(t,r),o=b(),i=0;i<e.length;i+=1){var a=e[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var u=0;for(i=0;i<n.length;i+=1)u+=n[i].dataCount;if(o.getLengthInBits()>8*u)throw"code length overflow. ("+o.getLengthInBits()+">"+8*u+")";for(o.getLengthInBits()+4<=8*u&&o.put(0,4);o.getLengthInBits()%8!=0;)o.putBit(!1);for(;!(o.getLengthInBits()>=8*u||(o.put(236,8),o.getLengthInBits()>=8*u));)o.put(17,8);return function(t,r){for(var e=0,n=0,o=0,i=new Array(r.length),a=new Array(r.length),u=0;u<r.length;u+=1){var f=r[u].dataCount,c=r[u].totalCount-f;n=Math.max(n,f),o=Math.max(o,c),i[u]=new Array(f);for(var g=0;g<i[u].length;g+=1)i[u][g]=255&t.getBuffer()[g+e];e+=f;var l=B.getErrorCorrectPolynomial(c),h=k(i[u],l.getLength()-1).mod(l);for(a[u]=new Array(l.getLength()-1),g=0;g<a[u].length;g+=1){var s=g+h.getLength()-a[u].length;a[u][g]=s>=0?h.getAt(s):0}}var v=0;for(g=0;g<r.length;g+=1)v+=r[g].totalCount;var d=new Array(v),w=0;for(g=0;g<n;g+=1)for(u=0;u<r.length;u+=1)g<i[u].length&&(d[w]=i[u][g],w+=1);for(g=0;g<o;g+=1)for(u=0;u<r.length;u+=1)g<a[u].length&&(d[w]=a[u][g],w+=1);return d}(o,n)};f.addData=function(t,r){var e=null;switch(r=r||"Byte"){case"Numeric":e=M(t);break;case"Alphanumeric":e=x(t);break;case"Byte":e=m(t);break;case"Kanji":e=L(t);break;default:throw"mode:"+r}u.push(e),a=null},f.isDark=function(t,r){if(t<0||i<=t||r<0||i<=r)throw t+","+r;return o[t][r]},f.getModuleCount=function(){return i},f.make=function(){if(e<1){for(var t=1;t<40;t++){for(var r=A.getRSBlocks(t,n),o=b(),i=0;i<u.length;i++){var a=u[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var g=0;for(i=0;i<r.length;i++)g+=r[i].dataCount;if(o.getLengthInBits()<=8*g)break}e=t}c(!1,function(){for(var t=0,r=0,e=0;e<8;e+=1){c(!0,e);var n=B.getLostPoint(f);(0==e||t>n)&&(t=n,r=e)}return r}())},f.createTableTag=function(t,r){t=t||2;var e="";e+='<table style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: "+(r=void 0===r?4*t:r)+"px;",e+='">',e+="<tbody>";for(var n=0;n<f.getModuleCount();n+=1){e+="<tr>";for(var o=0;o<f.getModuleCount();o+=1)e+='<td style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: 0px;",e+=" width: "+t+"px;",e+=" height: "+t+"px;",e+=" background-color: ",e+=f.isDark(n,o)?"#000000":"#ffffff",e+=";",e+='"/>';e+="</tr>"}return e+="</tbody>",e+="</table>"},f.createSvgTag=function(t,r,e,n){var o={};"object"==typeof arguments[0]&&(t=(o=arguments[0]).cellSize,r=o.margin,e=o.alt,n=o.title),t=t||2,r=void 0===r?4*t:r,(e="string"==typeof e?{text:e}:e||{}).text=e.text||null,e.id=e.text?e.id||"qrcode-description":null,(n="string"==typeof n?{text:n}:n||{}).text=n.text||null,n.id=n.text?n.id||"qrcode-title":null;var i,a,u,c,g=f.getModuleCount()*t+2*r,l="";for(c="l"+t+",0 0,"+t+" -"+t+",0 0,-"+t+"z ",l+='<svg version="1.1" xmlns="http://www.w3.org/2000/svg"',l+=o.scalable?"":' width="'+g+'px" height="'+g+'px"',l+=' viewBox="0 0 '+g+" "+g+'" ',l+=' preserveAspectRatio="xMinYMin meet"',l+=n.text||e.text?' role="img" aria-labelledby="'+y([n.id,e.id].join(" ").trim())+'"':"",l+=">",l+=n.text?'<title id="'+y(n.id)+'">'+y(n.text)+"</title>":"",l+=e.text?'<description id="'+y(e.id)+'">'+y(e.text)+"</description>":"",l+='<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>',l+='<path d="',a=0;a<f.getModuleCount();a+=1)for(u=a*t+r,i=0;i<f.getModuleCount();i+=1)f.isDark(a,i)&&(l+="M"+(i*t+r)+","+u+c);return l+='" stroke="transparent" fill="black"/>',l+="</svg>"},f.createDataURL=function(t,r){t=t||2,r=void 0===r?4*t:r;var e=f.getModuleCount()*t+2*r,n=r,o=e-r;return I(e,e,function(r,e){if(n<=r&&r<o&&n<=e&&e<o){var i=Math.floor((r-n)/t),a=Math.floor((e-n)/t);return f.isDark(a,i)?0:1}return 1})},f.createImgTag=function(t,r,e){t=t||2,r=void 0===r?4*t:r;var n=f.getModuleCount()*t+2*r,o="";return o+="<img",o+=' src="',o+=f.createDataURL(t,r),o+='"',o+=' width="',o+=n,o+='"',o+=' height="',o+=n,o+='"',e&&(o+=' alt="',o+=y(e),o+='"'),o+="/>"};var y=function(t){for(var r="",e=0;e<t.length;e+=1){var n=t.charAt(e);switch(n){case"<":r+="&lt;";break;case">":r+="&gt;";break;case"&":r+="&amp;";break;case'"':r+="&quot;";break;default:r+=n}}return r};return f.createASCII=function(t,r){if((t=t||1)<2)return function(t){t=void 0===t?2:t;var r,e,n,o,i,a=1*f.getModuleCount()+2*t,u=t,c=a-t,g={"██":"█","█ ":"▀"," █":"▄","  ":" "},l={"██":"▀","█ ":"▀"," █":" ","  ":" "},h="";for(r=0;r<a;r+=2){for(n=Math.floor((r-u)/1),o=Math.floor((r+1-u)/1),e=0;e<a;e+=1)i="█",u<=e&&e<c&&u<=r&&r<c&&f.isDark(n,Math.floor((e-u)/1))&&(i=" "),u<=e&&e<c&&u<=r+1&&r+1<c&&f.isDark(o,Math.floor((e-u)/1))?i+=" ":i+="█",h+=t<1&&r+1>=c?l[i]:g[i];h+="\n"}return a%2&&t>0?h.substring(0,h.length-a-1)+Array(a+1).join("▀"):h.substring(0,h.length-1)}(r);t-=1,r=void 0===r?2*t:r;var e,n,o,i,a=f.getModuleCount()*t+2*r,u=r,c=a-r,g=Array(t+1).join("██"),l=Array(t+1).join("  "),h="",s="";for(e=0;e<a;e+=1){for(o=Math.floor((e-u)/t),s="",n=0;n<a;n+=1)i=1,u<=n&&n<c&&u<=e&&e<c&&f.isDark(o,Math.floor((n-u)/t))&&(i=0),s+=i?g:l;for(o=0;o<t;o+=1)h+=s+"\n"}return h.substring(0,h.length-1)},f.renderTo2dContext=function(t,r){r=r||2;for(var e=f.getModuleCount(),n=0;n<e;n++)for(var o=0;o<e;o++)t.fillStyle=f.isDark(n,o)?"black":"white",t.fillRect(n*r,o*r,r,r)},f};t.stringToBytes=(t.stringToBytesFuncs={default:function(t){for(var r=[],e=0;e<t.length;e+=1){var n=t.charCodeAt(e);r.push(255&n)}return r}}).default,t.createStringToBytes=function(t,r){var e=function(){for(var e=S(t),n=function(){var t=e.read();if(-1==t)throw"eof";return t},o=0,i={};;){var a=e.read();if(-1==a)break;var u=n(),f=n()<<8|n();i[String.fromCharCode(a<<8|u)]=f,o+=1}if(o!=r)throw o+" != "+r;return i}(),n="?".charCodeAt(0);return function(t){for(var r=[],o=0;o<t.length;o+=1){var i=t.charCodeAt(o);if(i<128)r.push(i);else{var a=e[t.charAt(o)];"number"==typeof a?(255&a)==a?r.push(a):(r.push(a>>>8),r.push(255&a)):r.push(n)}}return r}};var r,e,n,o,i,a=1,u=2,f=4,c=8,g={L:1,M:0,Q:3,H:2},l=0,h=1,s=2,v=3,d=4,w=5,p=6,y=7,B=(r=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]],e=1335,n=7973,i=function(t){for(var r=0;0!=t;)r+=1,t>>>=1;return r},(o={}).getBCHTypeInfo=function(t){for(var r=t<<10;i(r)-i(e)>=0;)r^=e<<i(r)-i(e);return 21522^(t<<10|r)},o.getBCHTypeNumber=function(t){for(var r=t<<12;i(r)-i(n)>=0;)r^=n<<i(r)-i(n);return t<<12|r},o.getPatternPosition=function(t){return r[t-1]},o.getMaskFunction=function(t){switch(t){case l:return function(t,r){return(t+r)%2==0};case h:return function(t,r){return t%2==0};case s:return function(t,r){return r%3==0};case v:return function(t,r){return(t+r)%3==0};case d:return function(t,r){return(Math.floor(t/2)+Math.floor(r/3))%2==0};case w:return function(t,r){return t*r%2+t*r%3==0};case p:return function(t,r){return(t*r%2+t*r%3)%2==0};case y:return function(t,r){return(t*r%3+(t+r)%2)%2==0};default:throw"bad maskPattern:"+t}},o.getErrorCorrectPolynomial=function(t){for(var r=k([1],0),e=0;e<t;e+=1)r=r.multiply(k([1,C.gexp(e)],0));return r},o.getLengthInBits=function(t,r){if(1<=r&&r<10)switch(t){case a:return 10;case u:return 9;case f:case c:return 8;default:throw"mode:"+t}else if(r<27)switch(t){case a:return 12;case u:return 11;case f:return 16;case c:return 10;default:throw"mode:"+t}else{if(!(r<41))throw"type:"+r;switch(t){case a:return 14;case u:return 13;case f:return 16;case c:return 12;default:throw"mode:"+t}}},o.getLostPoint=function(t){for(var r=t.getModuleCount(),e=0,n=0;n<r;n+=1)for(var o=0;o<r;o+=1){for(var i=0,a=t.isDark(n,o),u=-1;u<=1;u+=1)if(!(n+u<0||r<=n+u))for(var f=-1;f<=1;f+=1)o+f<0||r<=o+f||0==u&&0==f||a==t.isDark(n+u,o+f)&&(i+=1);i>5&&(e+=3+i-5)}for(n=0;n<r-1;n+=1)for(o=0;o<r-1;o+=1){var c=0;t.isDark(n,o)&&(c+=1),t.isDark(n+1,o)&&(c+=1),t.isDark(n,o+1)&&(c+=1),t.isDark(n+1,o+1)&&(c+=1),0!=c&&4!=c||(e+=3)}for(n=0;n<r;n+=1)for(o=0;o<r-6;o+=1)t.isDark(n,o)&&!t.isDark(n,o+1)&&t.isDark(n,o+2)&&t.isDark(n,o+3)&&t.isDark(n,o+4)&&!t.isDark(n,o+5)&&t.isDark(n,o+6)&&(e+=40);for(o=0;o<r;o+=1)for(n=0;n<r-6;n+=1)t.isDark(n,o)&&!t.isDark(n+1,o)&&t.isDark(n+2,o)&&t.isDark(n+3,o)&&t.isDark(n+4,o)&&!t.isDark(n+5,o)&&t.isDark(n+6,o)&&(e+=40);var g=0;for(o=0;o<r;o+=1)for(n=0;n<r;n+=1)t.isDark(n,o)&&(g+=1);return e+=Math.abs(100*g/r/r-50)/5*10},o),C=function(){for(var t=new Array(256),r=new Array(256),e=0;e<8;e+=1)t[e]=1<<e;for(e=8;e<256;e+=1)t[e]=t[e-4]^t[e-5]^t[e-6]^t[e-8];for(e=0;e<255;e+=1)r[t[e]]=e;var n={glog:function(t){if(t<1)throw"glog("+t+")";return r[t]},gexp:function(r){for(;r<0;)r+=255;for(;r>=256;)r-=255;return t[r]}};return n}();function k(t,r){if(void 0===t.length)throw t.length+"/"+r;var e=function(){for(var e=0;e<t.length&&0==t[e];)e+=1;for(var n=new Array(t.length-e+r),o=0;o<t.length-e;o+=1)n[o]=t[o+e];return n}(),n={getAt:function(t){return e[t]},getLength:function(){return e.length},multiply:function(t){for(var r=new Array(n.getLength()+t.getLength()-1),e=0;e<n.getLength();e+=1)for(var o=0;o<t.getLength();o+=1)r[e+o]^=C.gexp(C.glog(n.getAt(e))+C.glog(t.getAt(o)));return k(r,0)},mod:function(t){if(n.getLength()-t.getLength()<0)return n;for(var r=C.glog(n.getAt(0))-C.glog(t.getAt(0)),e=new Array(n.getLength()),o=0;o<n.getLength();o+=1)e[o]=n.getAt(o);for(o=0;o<t.getLength();o+=1)e[o]^=C.gexp(C.glog(t.getAt(o))+r);return k(e,0).mod(t)}};return n}var A=function(){var t=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],[4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],[2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],[4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],[3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],[5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12,7,37,13],[5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],[1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],[5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],[3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],[3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],[4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],[2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],[4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],[6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],[8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],[10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],[8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],[3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],[7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],[5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],[13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],[17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],[17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],[13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],[12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],[6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],[17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],[4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],[20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],[19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]],r=function(t,r){var e={};return e.totalCount=t,e.dataCount=r,e},e={};return e.getRSBlocks=function(e,n){var o=function(r,e){switch(e){case g.L:return t[4*(r-1)+0];case g.M:return t[4*(r-1)+1];case g.Q:return t[4*(r-1)+2];case g.H:return t[4*(r-1)+3];default:return}}(e,n);if(void 0===o)throw"bad rs block @ typeNumber:"+e+"/errorCorrectionLevel:"+n;for(var i=o.length/3,a=[],u=0;u<i;u+=1)for(var f=o[3*u+0],c=o[3*u+1],l=o[3*u+2],h=0;h<f;h+=1)a.push(r(c,l));return a},e}(),b=function(){var t=[],r=0,e={getBuffer:function(){return t},getAt:function(r){var e=Math.floor(r/8);return 1==(t[e]>>>7-r%8&1)},put:function(t,r){for(var n=0;n<r;n+=1)e.putBit(1==(t>>>r-n-1&1))},getLengthInBits:function(){return r},putBit:function(e){var n=Math.floor(r/8);t.length<=n&&t.push(0),e&&(t[n]|=128>>>r%8),r+=1}};return e},M=function(t){var r=a,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+2<r.length;)t.put(o(r.substring(n,n+3)),10),n+=3;n<r.length&&(r.length-n==1?t.put(o(r.substring(n,n+1)),4):r.length-n==2&&t.put(o(r.substring(n,n+2)),7))}},o=function(t){for(var r=0,e=0;e<t.length;e+=1)r=10*r+i(t.charAt(e));return r},i=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);throw"illegal char :"+t};return n},x=function(t){var r=u,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+1<r.length;)t.put(45*o(r.charAt(n))+o(r.charAt(n+1)),11),n+=2;n<r.length&&t.put(o(r.charAt(n)),6)}},o=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);if("A"<=t&&t<="Z")return t.charCodeAt(0)-"A".charCodeAt(0)+10;switch(t){case" ":return 36;case"$":return 37;case"%":return 38;case"*":return 39;case"+":return 40;case"-":return 41;case".":return 42;case"/":return 43;case":":return 44;default:throw"illegal char :"+t}};return n},m=function(r){var e=f,n=t.stringToBytes(r),o={getMode:function(){return e},getLength:function(t){return n.length},write:function(t){for(var r=0;r<n.length;r+=1)t.put(n[r],8)}};return o},L=function(r){var e=c,n=t.stringToBytesFuncs.SJIS;if(!n)throw"sjis not supported.";!function(){var t=n("友");if(2!=t.length||38726!=(t[0]<<8|t[1]))throw"sjis not supported."}();var o=n(r),i={getMode:function(){return e},getLength:function(t){return~~(o.length/2)},write:function(t){for(var r=o,e=0;e+1<r.length;){var n=(255&r[e])<<8|255&r[e+1];if(33088<=n&&n<=40956)n-=33088;else{if(!(57408<=n&&n<=60351))throw"illegal char at "+(e+1)+"/"+n;n-=49472}n=192*(n>>>8&255)+(255&n),t.put(n,13),e+=2}if(e<r.length)throw"illegal char at "+(e+1)}};return i},D=function(){var t=[],r={writeByte:function(r){t.push(255&r)},writeShort:function(t){r.writeByte(t),r.writeByte(t>>>8)},writeBytes:function(t,e,n){e=e||0,n=n||t.length;for(var o=0;o<n;o+=1)r.writeByte(t[o+e])},writeString:function(t){for(var e=0;e<t.length;e+=1)r.writeByte(t.charCodeAt(e))},toByteArray:function(){return t},toString:function(){var r="";r+="[";for(var e=0;e<t.length;e+=1)e>0&&(r+=","),r+=t[e];return r+="]"}};return r},S=function(t){var r=t,e=0,n=0,o=0,i={read:function(){for(;o<8;){if(e>=r.length){if(0==o)return-1;throw"unexpected end of file./"+o}var t=r.charAt(e);if(e+=1,"="==t)return o=0,-1;t.match(/^\s$/)||(n=n<<6|a(t.charCodeAt(0)),o+=6)}var i=n>>>o-8&255;return o-=8,i}},a=function(t){if(65<=t&&t<=90)return t-65;if(97<=t&&t<=122)return t-97+26;if(48<=t&&t<=57)return t-48+52;if(43==t)return 62;if(47==t)return 63;throw"c:"+t};return i},I=function(t,r,e){for(var n=function(t,r){var e=t,n=r,o=new Array(t*r),i={setPixel:function(t,r,n){o[r*e+t]=n},write:function(t){t.writeString("GIF87a"),t.writeShort(e),t.writeShort(n),t.writeByte(128),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(255),t.writeByte(255),t.writeByte(255),t.writeString(","),t.writeShort(0),t.writeShort(0),t.writeShort(e),t.writeShort(n),t.writeByte(0);var r=a(2);t.writeByte(2);for(var o=0;r.length-o>255;)t.writeByte(255),t.writeBytes(r,o,255),o+=255;t.writeByte(r.length-o),t.writeBytes(r,o,r.length-o),t.writeByte(0),t.writeString(";")}},a=function(t){for(var r=1<<t,e=1+(1<<t),n=t+1,i=u(),a=0;a<r;a+=1)i.add(String.fromCharCode(a));i.add(String.fromCharCode(r)),i.add(String.fromCharCode(e));var f,c,g,l=D(),h=(f=l,c=0,g=0,{write:function(t,r){if(t>>>r!=0)throw"length over";for(;c+r>=8;)f.writeByte(255&(t<<c|g)),r-=8-c,t>>>=8-c,g=0,c=0;g|=t<<c,c+=r},flush:function(){c>0&&f.writeByte(g)}});h.write(r,n);var s=0,v=String.fromCharCode(o[s]);for(s+=1;s<o.length;){var d=String.fromCharCode(o[s]);s+=1,i.contains(v+d)?v+=d:(h.write(i.indexOf(v),n),i.size()<4095&&(i.size()==1<<n&&(n+=1),i.add(v+d)),v=d)}return h.write(i.indexOf(v),n),h.write(e,n),h.flush(),l.toByteArray()},u=function(){var t={},r=0,e={add:function(n){if(e.contains(n))throw"dup key:"+n;t[n]=r,r+=1},size:function(){return r},indexOf:function(r){return t[r]},contains:function(r){return void 0!==t[r]}};return e};return i}(t,r),o=0;o<r;o+=1)for(var i=0;i<t;i+=1)n.setPixel(i,o,e(i,o));var a=D();n.write(a);for(var u=function(){var t=0,r=0,e=0,n="",o={},i=function(t){n+=String.fromCharCode(a(63&t))},a=function(t){if(t<0);else{if(t<26)return 65+t;if(t<52)return t-26+97;if(t<62)return t-52+48;if(62==t)return 43;if(63==t)return 47}throw"n:"+t};return o.writeByte=function(n){for(t=t<<8|255&n,r+=8,e+=1;r>=6;)i(t>>>r-6),r-=6},o.flush=function(){if(r>0&&(i(t<<6-r),t=0,r=0),e%3!=0)for(var o=3-e%3,a=0;a<o;a+=1)n+="="},o.toString=function(){return n},o}(),f=a.toByteArray(),c=0;c<f.length;c+=1)u.writeByte(f[c]);return u.flush(),"data:image/gif;base64,"+u};return t}();qrcode.stringToBytesFuncs["UTF-8"]=function(t){return function(t){for(var r=[],e=0;e<t.length;e++){var n=t.charCodeAt(e);n<128?r.push(n):n<2048?r.push(192|n>>6,128|63&n):n<55296||n>=57344?r.push(224|n>>12,128|n>>6&63,128|63&n):(e++,n=65536+((1023&n)<<10|1023&t.charCodeAt(e)),r.push(240|n>>18,128|n>>12&63,128|n>>6&63,128|63&n))}return r}(t)},function(t){"function"==typeof define&&define.amd?define([],t):"object"==typeof exports&&(module.exports=t())}(function(){return qrcode});
+</script>
 <script>
 'use strict';
 /* =========================================================
@@ -551,7 +563,7 @@ select.input{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xml
    ========================================================= */
 const APP_SOURCE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 const APP = 'EntregaAcadêmica';
-const APP_VERSION = '5.5';           // versão deste arquivo
+const APP_VERSION = '5.7';           // versão deste arquivo
 const SHORT_LINK_MIN = '5.1';        // versão publicada mínima que entende links curtos (#/e/…)
 const verNum = v => String(v || '0').split('.').map(Number).reduce((a, n, i) => a + n / Math.pow(1000, i), 0);
 const TAG = '[EA]';
@@ -645,7 +657,8 @@ const ICONS = {
   shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
   send:'<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>',
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
-  loader:'<path d="M21 12a9 9 0 1 1-6.22-8.56"/>'
+  loader:'<path d="M21 12a9 9 0 1 1-6.22-8.56"/>',
+  gift:'<path d="M20 12v10H4V12"/><path d="M2 7h20v5H2z"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/>'
 };
 const ic = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`;
 const LOGO = `<svg viewBox="0 0 64 64" class="logo" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#1F4E79"/><path d="M32 15 7 26.5 32 38l25-11.5z" fill="#fff"/><path d="M17 32.5v9.5c8.5 6.5 21.5 6.5 30 0v-9.5L32 39.5z" fill="#36C2B4"/><path d="M54 27.5v11" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>`;
@@ -964,6 +977,7 @@ function ensureShell() {
         <a data-nav="boletim" href="#/boletim">${ic('sheet')}<span>Boletim</span></a>
         ${isAdmin() ? `<a data-nav="admin" href="#/admin">${ic('shield')}<span>Administração</span></a>` : ''}
         <a data-nav="config" href="#/config">${ic('sliders')}<span>Configurações</span></a>
+        ${planoConf().ativo ? `<button class="side-link side-ind" onclick="indicarDialog()">${ic('gift')}<span>Indicar a um colega</span></button>` : ''}
         <button class="side-link" onclick="showHelp()">${ic('help')}<span>Como funciona</span></button>
       </nav>
       <div class="side-foot">
@@ -1158,6 +1172,66 @@ async function ensureInstituicoes() {
   });
 }
 // cria a chave do sistema (primeira vez) e a entrega cifrada a todos os usuários que ainda não a têm
+/* ---------- indicação entre professores e plano ---------- */
+// valores do plano (o administrador ajusta em Administração → Sistema)
+const planoConf = (c = S.conf) => ({testeDias: +(c?.plano?.testeDias) || 30, preco: c?.plano?.preco != null ? +c.plano.preco : 30, ativo: c?.indicacao?.ativo !== false, auto: c?.indicacao?.auto !== false});
+const precoTxt = v => 'R$ ' + Number(v).toFixed(2).replace('.', ',').replace(',00', '');
+const convIndicacao = (c = S.conf) => Object.entries(c?.convites || {}).find(([, v]) => v.tipo === 'indicacao' && conviteValido(v));
+// cria (uma vez) o convite permanente usado pelos links de indicação dos professores
+async function ensureIndicacao() {
+  if (!isAdmin() || !S.conf?.sisPub || !S.sess.sis || !planoConf().ativo || convIndicacao()) return;
+  const id = 'r' + Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 6), seg = b64uEnc(rnd(12)), h = await segHash(seg);
+  await saveConfig(async c => {
+    if (convIndicacao(c)) return;
+    c.convites = c.convites || {};
+    c.convites[id] = {tipo:'indicacao', h, seg: await seal(c.sisPub, seg), insts:[], max:1000000, usos:0, auto: planoConf(c).auto, ativo:true,
+      expira:new Date(Date.now() + 3650 * DIA).toISOString(), criadoEm:new Date().toISOString(), por:S.sess.user};
+    registrar(c, 'Ativou o programa de indicação entre professores');
+  });
+}
+// link pessoal de indicação: o mesmo convite + quem indicou
+async function linkIndicacao() {
+  const e = convIndicacao(); if (!e) return null;
+  const k = await sisKey(); if (!k) return null;
+  const seg = await unseal(k, e[1].seg);
+  return linkApp(`convite/${e[0]}.${seg}/${S.sess.user}`);
+}
+function msgIndicacao(link) {
+  const pc = planoConf();
+  return `Oi! Estou usando o ${APP} para receber os trabalhos dos meus alunos e está facilitando muito a minha rotina. Recomendo!
+
+✅ Um link por atividade: o aluno envia pelo celular ou computador, sem criar conta
+✅ Entregas em tempo real, com aviso a cada trabalho recebido
+✅ Avaliação com nota e devolutiva — o aluno consulta pelo protocolo
+✅ Lista da turma: você vê na hora quem ainda não entregou
+✅ Boletim da turma pronto, exporta para planilha
+✅ Prazos, prorrogação para um aluno e alerta de arquivo idêntico entre alunos
+✅ Dados dos alunos protegidos com criptografia
+✅ Funciona como aplicativo no celular e no computador
+
+🎁 ${pc.testeDias} dias grátis para testar. Depois, apenas ${precoTxt(pc.preco)} por mês.
+
+Faça seu cadastro em 1 minuto:
+${link}`;
+}
+async function indicarDialog() {
+  let link = null; try { link = await linkIndicacao(); } catch {}
+  if (!link) return toast(planoConf().ativo ? 'O link de indicação ainda não está disponível. Tente novamente em alguns minutos.' : 'As indicações estão desativadas pelo administrador.', 'info', 5000);
+  const pc = planoConf(), meus = Object.values(S.conf.usuarios || {}).filter(u => u.indicadoPor === S.sess.user).length;
+  modal({title:'Indicar a um colega', size:'lg', body:`
+    <p style="color:var(--text-2);margin-bottom:14px">Envie a mensagem abaixo para outros professores. Eles fazem o próprio cadastro, ganham <b>${pc.testeDias} dias grátis</b> e depois pagam <b>${precoTxt(pc.preco)}/mês</b>.${meus ? ` <span class="badge success">${meus} colega${meus > 1 ? 's' : ''} já entr${meus > 1 ? 'aram' : 'ou'} pela sua indicação</span>` : ''}</p>
+    <div class="field"><label for="indMsg">Mensagem <span class="muted">(você pode editar antes de enviar)</span></label><textarea class="input" id="indMsg" rows="14" style="font-size:13.5px;line-height:1.5">${esc(msgIndicacao(link))}</textarea></div>
+    ${qrBox(link, {titulo:'Ou mostre o QR code', legenda:'Cadastro com ' + pc.testeDias + ' dias grátis', arquivo:'indicacao.png'})}`,
+    footer:`${navigator.share ? `<button class="btn" id="indShare">${ic('share')} Compartilhar</button>` : ''}<button class="btn" id="indMail">${ic('mail')} E-mail</button><button class="btn" id="indWa">${ic('chat')} WhatsApp</button><button class="btn primary" id="indCopy">${ic('copy')} Copiar mensagem</button>`,
+    onMount(m) {
+      bindQrBox(m.el, link);
+      const txt = () => m.$('#indMsg').value;
+      m.$('#indCopy').onclick = () => copyText(txt(), 'Mensagem copiada — cole no WhatsApp, e-mail ou grupo');
+      m.$('#indWa').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent(txt()), '_blank', 'noopener');
+      m.$('#indMail').onclick = () => { location.href = `mailto:?subject=${encodeURIComponent('Conheça o ' + APP + ' — ' + pc.testeDias + ' dias grátis')}&body=${encodeURIComponent(txt())}`; };
+      const sh = m.$('#indShare'); if (sh) sh.onclick = () => navigator.share({title:APP, text:txt()}).catch(() => {});
+    }});
+}
 async function ensureChaveSistema() {
   if (!isAdmin() || !S.conf) return;
   const c0 = S.conf, faltam = Object.values(c0.usuarios || {}).some(u => !u.chaveSis && u.pub);
@@ -1250,7 +1324,7 @@ async function doLogin(user, pw, keep) {
   const sess = {user, nome:u.nome, papel:u.papel, conta:u.conta, contas, keep, trocar, desde:Date.now(), sis, sisFalhou};
   clearLocalData(); sessStore.set(sess); S.conf = conf; store.set('conf', conf); applySession(sess);
   S.mustChange = trocar ? k.raw : null;
-  S.perfil = null; S.perfilEtag = null; loadPerfil().catch(() => {}); ensureLinkKeys().catch(() => {}).then(() => ensureInstituicoes()).catch(() => {}).then(() => ensureChaveSistema()).catch(() => {}).then(() => autoUpdatePublished());
+  S.perfil = null; S.perfilEtag = null; loadPerfil().catch(() => {}); ensureLinkKeys().catch(() => {}).then(() => ensureInstituicoes()).catch(() => {}).then(() => ensureChaveSistema()).catch(() => {}).then(() => ensureIndicacao()).catch(() => {}).then(() => autoUpdatePublished());
   return sess;
 }
 async function setOwnPassword(raw, newPw) {
@@ -1390,18 +1464,27 @@ function listItem(g, cid) {
     entregas:Object.keys(g.files).filter(n => n.startsWith('entrega_')), trunc:!!g.truncated, updated:g.updated_at, created:g.created_at};
 }
 const canSee = it => isAdmin() || it.owner === S.sess.user;
+// pedidos de cadastro feitos por professores convidados (Gists "[EA-pedido] usuario")
+const TAG_PED = '[EA-pedido]';
+function notaPedido(g, cid) {
+  if (!isAdmin() || !(g.description || '').startsWith(TAG_PED)) return false;
+  S.pedidos = S.pedidos || {}; S.pedidos[g.id] = {id:g.id, conta:cid, criado:g.created_at};
+  return true;
+}
 // a API do GitHub lista no máximo 3.000 gists por conta (30 páginas de 100)
 const MAX_LIST_PAGES = 30;
 async function fullSync(cid) {
-  const t0 = Date.now(), items = []; let capped = false;
+  const t0 = Date.now(), items = [], pedIds = new Set(); let capped = false;
   for (let page = 1; ; page++) {
     if (page > MAX_LIST_PAGES) { capped = true; break; }
     let r;
     try { r = await gh(`/gists?per_page=100&page=${page}`, {token:tokOf(cid)}); }
     catch (e) { if (e.status === 422 && page > 1) { capped = true; break; } throw e; }
-    r.data.forEach(g => { const it = listItem(g, cid); if (it) items.push(it); });
+    r.data.forEach(g => { const it = listItem(g, cid); if (it) items.push(it); else if (notaPedido(g, cid)) pedIds.add(g.id); });
     if (r.data.length < 100) break;
   }
+  // pedidos que sumiram da conta (aprovados ou excluídos em outro aparelho)
+  if (!capped) Object.keys(S.pedidos || {}).forEach(k => { if (S.pedidos[k].conta === cid && !pedIds.has(k)) { delete S.pedidos[k]; if (S.pedidosPend) delete S.pedidosPend[k]; } });
   S.sync[cid] = {full:t0, since:new Date(t0 - 300000).toISOString(), etag:null, capped, err:null};
   return {items, capped};
 }
@@ -1415,6 +1498,7 @@ async function incSync(cid, st) {
     if (r.data.length < 100) break;
   }
   st.etag = etag; st.err = null;
+  got.forEach(g => notaPedido(g, cid));
   return got.map(g => listItem(g, cid)).filter(Boolean);
 }
 async function syncList(force) {
@@ -1536,7 +1620,7 @@ function startPolling() {
     }
     if (now - S.lastListPoll >= (hidden ? 30000 : 15000)) {
       S.lastListPoll = now;
-      syncList().then(ch => { if (ch && S.onListChange) S.onListChange(); }).catch(onPollErr);
+      syncList().then(ch => { if (ch && S.onListChange) S.onListChange(); if (isAdmin() && Object.keys(S.pedidos || {}).length) processaPedidos(); }).catch(onPollErr);
     }
     if (now - S.lastConfPoll >= 60000) { S.lastConfPoll = now; watchConfig().catch(() => {}); }
     if (now - (S.lastPerfilPoll || 0) >= (hidden ? 120000 : 45000)) { S.lastPerfilPoll = now; loadPerfil().catch(() => {}); }
@@ -1610,6 +1694,44 @@ async function ensureLinkKeys() {
     const ordem = Object.keys(c.contas).sort((a, b) => (c.contas[b].principal ? 1 : 0) - (c.contas[a].principal ? 1 : 0));
     for (const cid of ordem) { const x = c.contas[cid]; if (typeof x.idx !== 'number') x.idx = next++; if (!x.lk && S.sess.contas[cid]) x.lk = linkKey(S.sess.contas[cid].token); }
   });
+}
+
+/* ---------- QR code e links do app ---------- */
+function qrSVG(text, px = 220) {
+  const q = qrcode(0, 'M'); q.addData(text); q.make();
+  const n = q.getModuleCount(), m = 4, t = n + 2 * m; let d = '';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + m},${r + m}h1v1h-1z`;
+  return `<svg class="qr" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${t} ${t}" width="${px}" height="${px}" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect width="${t}" height="${t}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+}
+// baixa o QR como imagem PNG (para mandar por WhatsApp ou imprimir)
+function baixarQR(text, nome, legenda = '') {
+  const svg = qrSVG(text, 600), img = new Image(), W = 680, H = legenda ? 760 : 680;
+  img.onload = () => {
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.drawImage(img, 40, 40, 600, 600);
+    if (legenda) { x.fillStyle = '#0F233A'; x.font = '600 26px system-ui,sans-serif'; x.textAlign = 'center'; x.fillText(legenda.slice(0, 48), W / 2, 700); }
+    c.toBlob(b => downloadBlob(b, nome), 'image/png');
+  };
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+// endereço do app com uma rota interna (#/…); usa o endereço próprio, se houver, ou o publicado
+function linkApp(rota) {
+  const lb = S.conf?.linkBase;
+  if (lb && BOOT) return `${lb.replace(/[?#].*$/, '')}?i=${BOOT.owner}.${BOOT.cfg}#/${rota}`;
+  const b = appBase(); return b ? `${b.replace(/[?#].*$/, '')}#/${rota}` : null;
+}
+const linkAcesso = (user, pw) => linkApp('acesso/' + encodeLink({u:user, p:pw}));
+// caixa com link + QR + compartilhamento
+function qrBox(link, {titulo = '', legenda = '', arquivo = 'qrcode.png', msg = ''} = {}) {
+  return `<div class="qr-box"><div class="qr-img">${qrSVG(link, 200)}</div><div class="qr-side">
+    ${titulo ? `<b>${titulo}</b>` : ''}<p class="small muted">Aponte a câmera do celular para o código. ${esc(legenda)}</p>
+    <div class="input-group" style="margin:10px 0"><input class="input selectable" readonly value="${esc(link)}" data-qrlink><button class="btn" data-qrcopy title="Copiar link">${ic('copy')}</button></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-qrdl data-arq="${esc(arquivo)}" data-leg="${esc(legenda)}">${ic('download')} Baixar QR</button>${msg ? `<a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">${ic('chat')} WhatsApp</a>` : ''}</div></div></div>`;
+}
+function bindQrBox(root, link) {
+  $$('[data-qrcopy]', root).forEach(b => b.onclick = () => copyText(link, 'Link copiado'));
+  $$('[data-qrlink]', root).forEach(i => i.onclick = () => i.select());
+  $$('[data-qrdl]', root).forEach(b => b.onclick = () => baixarQR(link, b.dataset.arq, b.dataset.leg));
 }
 
 /* ---------- link de compartilhamento ---------- */
@@ -1722,6 +1844,7 @@ function viewInstall() {
       sessStore.set(sess); S.conf = conf; applySession(sess);
       busy(btn, true, 'Publicando o app…');
       const url = await publishApp();
+      await ensureIndicacao().catch(() => {});
       store.del('cfg');
       startPolling(); history.replaceState(null, '', '#/admin/professores'); route();
       modal({title:'Sistema instalado!', body:`<p style="color:var(--text-2);margin-bottom:14px">Este é o endereço oficial da plataforma. Envie aos professores junto com o usuário e senha de cada um (você os cadastra em <b>Administração → Professores</b>).</p>
@@ -1740,7 +1863,8 @@ function viewLogin() {
       <div class="eyebrow">${esc(BOOT?.inst || 'Área do professor')}</div>
       <h2>Entrar</h2>
       <p class="muted small" style="margin-bottom:20px">Acesso exclusivo para professores cadastrados.</p>
-      <div class="field"><label for="lUser">Usuário <span class="req">*</span></label><input class="input" id="lUser" required autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="seu.usuario" value="${esc(store.get('lastUser', ''))}"></div>
+      ${S.prefill ? `<div class="callout success small" style="margin-bottom:16px">${ic('check')}<div><b>Seus dados de acesso foram preenchidos.</b> Toque em Entrar${S.prefill.p ? ' e, em seguida, crie sua senha pessoal' : ''}.</div></div>` : ''}
+      <div class="field"><label for="lUser">Usuário <span class="req">*</span></label><input class="input" id="lUser" required autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="seu.usuario" value="${esc(S.prefill?.u || store.get('lastUser', ''))}"></div>
       ${pwField('lPw', 'Senha')}
       <label class="check" style="margin-bottom:18px;background:none;border:0;padding:0"><input type="checkbox" id="lKeep" checked><span>Manter conectado neste dispositivo</span></label>
       <button class="btn primary lg block" id="lBtn" type="submit">${ic('key')} Entrar</button>
@@ -1748,14 +1872,15 @@ function viewLogin() {
       ${$('#ea-boot')?.textContent.includes('cfg') ? '' : `<p class="small" style="margin-top:6px;text-align:center"><a href="#" id="lSwitch">Conectar a outro sistema</a></p>`}
     </form>`);
   bindEyes();
-  setTimeout(() => ($('#lUser').value ? $('#lPw') : $('#lUser')).focus(), 50);
+  if (S.prefill?.p) $('#lPw').value = S.prefill.p;
+  setTimeout(() => (S.prefill?.p ? $('#lBtn') : $('#lUser').value ? $('#lPw') : $('#lUser')).focus(), 50);
   const sw = $('#lSwitch'); if (sw) sw.onclick = e => { e.preventDefault(); connectDialog(); };
   $('#logForm').onsubmit = async e => {
     e.preventDefault();
     const btn = $('#lBtn'); busy(btn, true, 'Entrando…');
     try {
       const s = await doLogin($('#lUser').value, $('#lPw').value, $('#lKeep').checked);
-      store.set('lastUser', s.user);
+      store.set('lastUser', s.user); S.prefill = null;
       startPolling();
       if (!S.mustChange) toast(`Bem-vindo(a), ${s.nome.split(' ')[0]}!`, 'success');
       route();
@@ -1860,6 +1985,15 @@ function pendencias() {
   });
   return out.sort((a, b) => a.p - b.p);
 }
+// aviso do período de teste / assinatura no painel do próprio professor
+function avisoPlano() {
+  const u = S.conf?.usuarios?.[S.sess?.user], i = planoInfo(u); if (!i) return '';
+  const pc = planoConf(), preco = precoTxt(u.plano.preco ?? pc.preco);
+  if (i.tipo === 'teste' && i.dias >= 0) return `<div class="callout ${i.k}" style="margin-bottom:18px">${ic('gift')}<div><b>Período de teste grátis: ${i.dias === 0 ? 'termina hoje' : `faltam ${i.dias} dia${i.dias > 1 ? 's' : ''}`}</b> (até ${esc(fmtDia(u.plano.fimTeste))}). Para continuar depois, a assinatura é ${esc(preco)}/mês — fale com o administrador da plataforma.</div></div>`;
+  if (i.tipo === 'teste') return `<div class="callout danger" style="margin-bottom:18px">${ic('alert')}<div><b>Seu período de teste terminou em ${esc(fmtDia(u.plano.fimTeste))}.</b> Para continuar usando, assine por ${esc(preco)}/mês — fale com o administrador da plataforma.</div></div>`;
+  if (i.tipo === 'assinante' && i.dias != null && i.dias <= 5) return `<div class="callout ${i.k}" style="margin-bottom:18px">${ic('clock')}<div><b>${i.dias < 0 ? 'Sua mensalidade está vencida' : `Sua mensalidade vence ${i.dias === 0 ? 'hoje' : `em ${i.dias} dia${i.dias > 1 ? 's' : ''}`}`}</b> (${esc(fmtDia(u.plano.pagoAte))}). Valor: ${esc(preco)}/mês.</div></div>`;
+  return '';
+}
 function paintPainel() {
   if (!$('#view') || S.currentDetail || !(location.hash === '' || location.hash === '#/' || location.hash.startsWith('#/painel'))) return;
   const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -1893,8 +2027,10 @@ function paintPainel() {
       <div class="hh-actions">
         <a class="btn primary lg" href="#/nova">${ic('plus')} Nova atividade</a>
         ${empty ? '' : `<a class="btn lg" href="#/atividades">${ic('folder')} Atividades</a><a class="btn lg" href="#/boletim">${ic('sheet')} Boletim</a>`}
+        ${planoConf().ativo && !empty ? `<button class="btn lg" onclick="indicarDialog()" title="Envie o sistema para outros professores">${ic('gift')} Indicar</button>` : ''}
       </div>
     </section>
+    ${avisoPlano()}
     ${(S.conf?.usuarios?.[S.sess.user]?.nome || '').includes('@') ? `<div class="callout warn" style="margin-bottom:18px;align-items:center">${ic('users')}<div style="flex:1"><b>Seu nome está cadastrado como e-mail.</b> ${isAdmin() ? 'Corrija para ser chamado(a) pelo nome em todo o sistema e nas mensagens aos alunos.' : 'Peça ao administrador para corrigir seu cadastro.'}</div>${isAdmin() ? '<button class="btn sm primary" id="hNome">Corrigir meu nome</button>' : ''}</div>` : ''}
     ${needUrl && !empty ? `<div class="callout warn" style="margin-bottom:18px">${ic('globe')}<div><b>Falta um passo para gerar os links dos alunos:</b> ${isAdmin() ? 'publique o app em <a href="#/admin/sistema">Administração → Sistema</a>.' : 'peça ao administrador para publicar o app.'}</div></div>` : ''}
     ${notifPend && !empty ? `<div class="callout info" style="margin-bottom:18px;align-items:center">${ic('bell')}<div style="flex:1"><b>Receba um aviso a cada entrega</b>, mesmo com o app em segundo plano.</div><button class="btn sm primary" id="hNotif">Ativar alertas</button></div>` : ''}
@@ -2468,6 +2604,7 @@ function viewConfig() {
       <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">${avatar(nomeExibicao(), 'lg')}<div style="flex:1;min-width:180px"><b style="display:block;font-size:16px">${esc(nomeExibicao())}</b><span class="muted small">@${esc(S.sess.user)} · ${isAdmin() ? 'Administrador' : 'Professor(a)'}${u.email ? ' · ' + esc(u.email) : ''}</span></div>
       ${isAdmin() ? `<button class="btn" id="cNome">${ic('edit')} Editar nome</button>` : ''}<button class="btn" id="cPw">${ic('key')} Alterar senha</button><button class="btn danger-ghost" id="cOut">${ic('logout')} Sair</button></div>
     </section>
+    ${planoConf().ativo ? `<section class="card form-card"><h3>${ic('gift')} Indique a um colega</h3><p>Envie o sistema para outros professores com uma mensagem pronta sobre os recursos. Eles ganham ${planoConf().testeDias} dias grátis.${planoInfo(u) ? ` Seu plano: <b>${esc(planoInfo(u).t)}</b>.` : ''}</p><button class="btn primary" onclick="indicarDialog()">${ic('gift')} Indicar a um colega</button></section>` : ''}
     <section class="card form-card"><h3>${ic('bell')} Tempo real e alertas</h3><p>O sistema verifica novas entregas automaticamente a cada poucos segundos.</p>
       <label class="toggle"><div><b>Notificações do sistema</b><small>${notif === 'granted' ? 'Ativadas neste dispositivo.' : notif === 'denied' ? 'Bloqueadas no navegador — libere nas permissões do site.' : notif === 'unsupported' ? 'Não suportado neste navegador.' : 'Receba alertas mesmo com a janela em segundo plano.'}</small></div>${notif === 'default' ? `<button class="btn sm primary" id="cNotif" type="button">Ativar</button>` : `<span class="badge ${notif === 'granted' ? 'success' : 'muted'}">${notif === 'granted' ? 'Ativo' : 'Indisponível'}</span>`}</label>
       <label class="toggle"><div><b>Som ao receber entrega</b><small>Toque discreto a cada novo trabalho.</small></div><span class="switch"><input type="checkbox" id="cSom" ${store.get('som', true) ? 'checked' : ''}><span></span></span></label>
@@ -2522,6 +2659,7 @@ async function viewAdmin(tab) {
   // mostra o que já se conhece e sincroniza de verdade (antes só sincronizava se ainda não houvesse dados, e a tela ficava congelada)
   if (S.list.length) render();
   try { await syncList(true); } catch (e) { toast(friendlyError(e), 'error'); }
+  if (Object.keys(S.pedidos || {}).length) await processaPedidos();
   if (!vivo()) return;
   render();
   // atividades de professores com várias instituições: a instituição está dentro da atividade, então carrega as que faltam
@@ -2606,6 +2744,152 @@ function relatorioMensal() {
     <div class="card-pad"><div class="bars">${meses.map((m, i) => `<div class="bar-row"><span>${esc(nomeMes(m))}</span><div class="meter"><i style="width:${Math.round(tot[i] / max * 100)}%"></i></div><b>${tot[i]}</b></div>`).join('')}</div>
     ${insts.length > 1 ? `<div class="bol-wrap" style="margin-top:18px"><table class="bol"><thead><tr><th>Instituição</th>${meses.map(m => `<th>${esc(nomeMes(m))}</th>`).join('')}<th>Total</th></tr></thead><tbody>${insts.map(([k, i]) => `<tr><td>${esc(i.nome)}</td>${por[k].map(v => `<td>${v}</td>`).join('')}<td class="media">${por[k].reduce((a, b) => a + b, 0)}</td></tr>`).join('')}</tbody></table></div>` : ''}</div></section>`;
 }
+/* ---------- convites: o professor faz o próprio cadastro ---------- */
+// O convite fica na configuração (só a impressão do segredo). O professor abre o link, escolhe usuário e senha,
+// e o app dele grava um pedido ("[EA-pedido]"). O app de um administrador valida e conclui o cadastro —
+// automaticamente, ou após aprovação manual. A senha do professor nunca passa pelo administrador.
+const conviteValido = c => !!c && c.ativo !== false && new Date(c.expira) > Date.now() && (c.usos || 0) < (c.max || 1);
+const segHash = seg => sha256hex('ea-conv|' + seg);
+async function processaPedidos({aprovar = null, recusar = null, motivo = ''} = {}) {
+  if (!isAdmin() || !S.conf) return;
+  // um clique em Aprovar/Recusar espera a rodada automática terminar, em vez de ser ignorado
+  if (S.procPed) { if (!aprovar && !recusar) return; for (let i = 0; S.procPed && i < 100; i++) await sleep(300); if (S.procPed) return; }
+  S.procPed = true; let novos = 0;
+  try {
+    for (const p of Object.values(S.pedidos || {})) {
+      let g; try { g = (await gh('/gists/' + p.id, {token:tokOf(p.conta)})).data; } catch (e) { if (e.status === 404) { delete S.pedidos[p.id]; if (S.pedidosPend) delete S.pedidosPend[p.id]; } continue; }
+      let d; try { d = JSON.parse(g.files['pedido.json'].content); } catch { continue; }
+      if (d.status === 'recusado') { if (S.pedidosPend) delete S.pedidosPend[p.id]; continue; }
+      const recusa = async m => {
+        await gh('/gists/' + p.id, {method:'PATCH', token:tokOf(p.conta), body:{files:{'pedido.json':{content:JSON.stringify({...d, segredo:undefined, status:'recusado', motivo:m, em2:new Date().toISOString()}, null, 1)}}}}).catch(() => {});
+        if (S.pedidosPend) delete S.pedidosPend[p.id];
+      };
+      try {
+        if (recusar === p.id) { await recusa(motivo || 'O administrador recusou o cadastro.'); continue; }
+        const cv = S.conf.convites?.[d.convite], user = norm(d.user || '');
+        let erro = null;
+        if (!cv || !d.segredo || cv.h !== await segHash(d.segredo)) erro = 'Convite inválido.';
+        else if (!conviteValido(cv)) erro = 'O convite expirou ou já atingiu o limite de cadastros. Peça um novo convite.';
+        else if (!validUser(user)) erro = 'Nome de usuário inválido.';
+        else if (S.conf.usuarios[user]) erro = 'Esse nome de usuário já está em uso. Escolha outro.';
+        else if (!d.pub || !d.chave || !(d.nome || '').trim() || String(d.nome).includes('@')) erro = 'Dados incompletos.';
+        else if (cv.tipo === 'indicacao' && String(d.instituicao || '').trim().length < 3) erro = 'Informe a instituição onde você leciona.';
+        if (erro) { await recusa(erro); continue; }
+        if (!cv.auto && aprovar !== p.id) { S.pedidosPend = {...(S.pedidosPend || {}), [p.id]: {...d, segredo:undefined, conta:p.conta, criado:g.created_at}}; continue; }
+        await saveConfig(async c => {
+          const v = c.convites?.[d.convite];
+          if (!conviteValido(v)) throw Object.assign(new Error('O convite expirou ou já atingiu o limite de cadastros.'), {recusar:true});
+          if (c.usuarios[user]) throw Object.assign(new Error('Esse nome de usuário já está em uso. Escolha outro.'), {recusar:true});
+          const insts = (v.insts || []).filter(k => instMap(c)[k]);
+          let extra = {};
+          if (v.tipo === 'indicacao') {
+            // instituição informada pelo professor: usa a existente de mesmo nome ou cadastra uma nova
+            const nomeI = String(d.instituicao).trim().replace(/\s+/g, ' ').slice(0, 80);
+            c.instituicoes = {...instMap(c)};
+            let k = Object.keys(c.instituicoes).find(k => norm(c.instituicoes[k].nome) === norm(nomeI));
+            if (!k) { k = 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); c.instituicoes[k] = {nome:nomeI, criadoEm:new Date().toISOString(), viaIndicacao:true}; registrar(c, `Instituição ${nomeI} cadastrada por indicação`); }
+            insts.push(k);
+            const pc = planoConf(c), ref = d.ref && c.usuarios[norm(d.ref)] ? norm(d.ref) : undefined;
+            extra = {plano:{tipo:'teste', inicio:new Date().toISOString(), fimTeste:new Date(Date.now() + pc.testeDias * DIA).toISOString(), preco:pc.preco}, indicadoPor:ref};
+          }
+          if (!insts.length) insts.push(instIdOf(null, c));
+          const conta = c.contas[v.conta] && S.sess.contas[v.conta] ? v.conta : (instMap(c)[insts[0]]?.conta && S.sess.contas[instMap(c)[insts[0]].conta] ? instMap(c)[insts[0]].conta : leastLoadedConta());
+          const pg = (await gh('/gists', {method:'POST', token:tokOf(conta), body:{description:`[EA-perfil:${user}]`, public:false, files:{'perfil.json':{content:JSON.stringify({usuario:user, chave:null})}}}})).data;
+          c.usuarios[user] = {nome:String(d.nome).trim().slice(0, 80), email:String(d.email || '').trim().slice(0, 120), papel:'professor', conta, inst:insts[0], insts, ativo:true, pub:d.pub, chave:d.chave,
+            cofres:{[conta]:{versao:c.contas[conta].versao, box: await seal(d.pub, tokOf(conta))}},
+            chaveSis: c.sisPub && S.sess.sis ? {rev:c.sisRev, box: await seal(d.pub, S.sess.sis)} : undefined,
+            perfil:pg.id, perfilOwner:pg.owner.login, trocarSenha:false, criadoEm:new Date().toISOString(), viaConvite:d.convite, ...extra};
+          v.usos = (v.usos || 0) + 1;
+          registrar(c, `Cadastro de @${user} (${String(d.nome).trim()}) concluído ${v.tipo === 'indicacao' ? `por indicação${extra.indicadoPor ? ' de @' + extra.indicadoPor : ''} — teste de ${planoConf(c).testeDias} dias` : 'pelo convite'}`);
+        });
+        await gh('/gists/' + p.id, {method:'DELETE', token:tokOf(p.conta)}).catch(() => {});
+        delete S.pedidos[p.id]; if (S.pedidosPend) delete S.pedidosPend[p.id]; novos++;
+        toast(`${String(d.nome).trim()} concluiu o cadastro pelo convite`, 'success', 6000);
+      } catch (e) { if (e.recusar) await recusa(e.message); }
+    }
+  } finally { S.procPed = false; }
+  if (location.hash.startsWith('#/admin/professores')) admProfs();
+  return novos;
+}
+// situação do plano de um professor
+function planoInfo(u) {
+  const pl = u?.plano; if (!pl) return null;
+  if (pl.tipo === 'teste') { const d = diasAte(pl.fimTeste); return {tipo:'teste', dias:d, k: d < 0 ? 'danger' : d <= 5 ? 'warn' : 'info', t: d < 0 ? 'Teste encerrado' : `Teste: ${d} dia${d === 1 ? '' : 's'}`}; }
+  if (pl.tipo === 'assinante') { const d = pl.pagoAte ? diasAte(pl.pagoAte) : null; return {tipo:'assinante', dias:d, k: d != null && d < 0 ? 'danger' : d != null && d <= 5 ? 'warn' : 'success', t: d != null && d < 0 ? 'Pagamento vencido' : 'Assinante'}; }
+  return null;
+}
+const planoBadge = u => { const i = planoInfo(u); return i ? `<span class="badge ${i.k}" title="${i.tipo === 'teste' ? 'Teste até ' + esc(fmtDia(u.plano.fimTeste)) : u.plano.pagoAte ? 'Pago até ' + esc(fmtDia(u.plano.pagoAte)) : ''}">${esc(i.t)}</span>` : ''; };
+function conviteDialog() {
+  const marc = [S.admInst && instMap()[S.admInst] ? S.admInst : Object.keys(instMap())[0]];
+  modal({title:'Convidar professor', body:`
+    <p class="muted small" style="margin-bottom:14px">Gere um link (com QR code) para o professor fazer o próprio cadastro: ele escolhe o usuário e a senha. O cadastro é concluído pelo sistema assim que um administrador estiver com o app aberto.</p>
+    <div class="field"><span class="label">Instituições <span class="req">*</span></span><div id="cvInsts" style="display:flex;flex-direction:column;gap:6px">${Object.entries(instMap()).sort((a, b) => a[1].nome.localeCompare(b[1].nome)).map(([k, i]) => `<label class="check" style="margin:0"><input type="checkbox" value="${esc(k)}" ${marc.includes(k) ? 'checked' : ''}><span>${esc(i.nome)}</span></label>`).join('')}</div></div>
+    <div class="row"><div class="field"><label for="cvNome">Nome do professor <span class="muted">(opcional)</span></label><input class="input" id="cvNome" maxlength="80" placeholder="Já vem preenchido no cadastro"></div>
+    <div class="field"><label for="cvEmail">E-mail <span class="muted">(opcional)</span></label><input class="input" id="cvEmail" type="email" maxlength="120"></div></div>
+    <div class="row"><div class="field"><label for="cvMax">Quantos cadastros</label><select class="input" id="cvMax"><option value="1">1 — convite individual</option><option value="5">até 5</option><option value="20">até 20</option><option value="60">até 60 — para um grupo</option></select></div>
+    <div class="field"><label for="cvVal">Válido por</label><select class="input" id="cvVal"><option value="1">1 dia</option><option value="3">3 dias</option><option value="7" selected>7 dias</option><option value="30">30 dias</option></select></div></div>
+    <label class="toggle"><div><b>Aprovar automaticamente</b><small>Desligado, cada cadastro espera sua aprovação em Administração → Professores.</small></div><span class="switch"><input type="checkbox" id="cvAuto" checked><span></span></span></label>`,
+    footer:`<button class="btn ghost" data-close>Cancelar</button><button class="btn primary" id="cvOk">${ic('link')} Gerar convite</button>`,
+    onMount(m) {
+      m.$('#cvOk').onclick = async () => {
+        const insts = $$('#cvInsts input:checked', m.el).map(x => x.value), nome = m.$('#cvNome').value.trim(), email = m.$('#cvEmail').value.trim();
+        if (!insts.length) return toast('Marque pelo menos uma instituição', 'error');
+        if (nome.includes('@')) return toast('No campo nome, informe o nome (não o e-mail)', 'error');
+        if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return toast('E-mail inválido', 'error');
+        if (!appBase() && !S.conf.linkBase) return toast('Publique o app antes (Administração → Sistema) para gerar links.', 'error', 6000);
+        const b = m.$('#cvOk'); busy(b, true, 'Gerando…');
+        try {
+          const id = 'c' + Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 6), seg = b64uEnc(rnd(12));
+          const h = await segHash(seg), max = +m.$('#cvMax').value, dias = +m.$('#cvVal').value, auto = m.$('#cvAuto').checked;
+          await saveConfig(async c => {
+            c.convites = c.convites || {};
+            // limpa convites vencidos há mais de 30 dias
+            for (const [k, v] of Object.entries(c.convites)) if (new Date(v.expira) < Date.now() - 30 * DIA) delete c.convites[k];
+            c.convites[id] = {h, seg: c.sisPub ? await seal(c.sisPub, seg) : null, insts, conta: contaPadrao(insts), nome:nome || undefined, email:email || undefined, max, usos:0, auto, ativo:true,
+              expira:new Date(Date.now() + dias * DIA).toISOString(), criadoEm:new Date().toISOString(), por:S.sess.user};
+            registrar(c, `Criou convite${nome ? ' para ' + nome : ''} (${insts.map(instNome).join(', ')}; ${max} cadastro${max > 1 ? 's' : ''})`);
+          });
+          m.close(); mostraConvite(id, seg); if (location.hash.startsWith('#/admin/professores')) admProfs();
+        } catch (e) { busy(b, false); toast(e.status ? friendlyError(e) : e.message, 'error'); }
+      };
+    }});
+}
+function mostraConvite(id, seg) {
+  const cv = S.conf.convites?.[id]; if (!cv) return;
+  const link = linkApp(`convite/${id}.${seg}`), nomes = (cv.insts || []).map(instNome).filter(Boolean).join(', ');
+  const msg = `Olá${cv.nome ? ', ' + cv.nome.split(' ')[0] : ''}! Você foi convidado(a) para a plataforma de entregas de trabalhos${nomes ? ' — ' + nomes : ''}.\n\nFaça seu cadastro (você escolhe usuário e senha):\n${link}\n\nO convite vale até ${fmtDTlong(cv.expira)}.`;
+  modal({title:'Convite pronto', body:`
+    <p style="color:var(--text-2);margin-bottom:14px">Envie o link ou mostre o QR code ao professor. ${cv.max > 1 ? `Vale para até <b>${cv.max} cadastros</b>` : 'Vale para <b>um cadastro</b>'}, até ${esc(fmtDTlong(cv.expira))}.</p>
+    ${qrBox(link, {titulo:'Cadastro do professor', legenda: nomes ? 'Convite — ' + nomes : 'Convite de cadastro', arquivo:`convite-${id}.png`, msg})}
+    <p class="small muted" style="margin-top:10px">${cv.auto ? 'Os cadastros serão concluídos automaticamente.' : 'Cada cadastro aguardará sua aprovação em Administração → Professores.'}</p>`,
+    footer:`<button class="btn" id="cvMail">${ic('mail')} E-mail</button><button class="btn primary" id="cvCopy">${ic('copy')} Copiar mensagem</button>`,
+    onMount(m) {
+      bindQrBox(m.el, link);
+      m.$('#cvCopy').onclick = () => copyText(msg, 'Mensagem do convite copiada');
+      m.$('#cvMail').onclick = () => { location.href = `mailto:${encodeURIComponent(cv.email || '')}?subject=${encodeURIComponent('Convite — plataforma de entregas')}&body=${encodeURIComponent(msg)}`; };
+    }});
+}
+function convitesHTML() {
+  const cvs = Object.entries(S.conf.convites || {}).filter(([, c]) => conviteValido(c) && c.tipo !== 'indicacao').sort((a, b) => new Date(b[1].criadoEm) - new Date(a[1].criadoEm));
+  const pend = Object.entries(S.pedidosPend || {});
+  if (!cvs.length && !pend.length) return '';
+  return `<section class="card" style="margin-top:18px">
+    <div class="card-head"><h3>${ic('link')} Convites e cadastros</h3></div>
+    ${pend.map(([gid, d]) => `<div class="file-row" style="padding:12px 20px"><span class="td-ic warn">${ic('users')}</span><div class="t"><b>${esc(d.nome)} <span class="muted" style="font-weight:500">@${esc(d.user)}</span></b><small>Aguardando aprovação · ${d.instituicao ? esc(d.instituicao) + (d.ref ? ' · indicado por ' + esc(profName(d.ref)) : '') : esc(((S.conf.convites?.[d.convite]?.insts) || []).map(instNome).join(', '))}${d.email ? ' · ' + esc(d.email) : ''} · ${esc(rel(d.criado || d.em))}</small></div>
+      <button class="btn sm primary" data-pap="${esc(gid)}">${ic('check')} Aprovar</button><button class="btn sm danger-ghost" data-prc="${esc(gid)}">${ic('x')} Recusar</button></div>`).join('')}
+    ${cvs.map(([id, c]) => `<div class="file-row" style="padding:12px 20px"><span class="td-ic info">${ic('link')}</span><div class="t"><b>${c.nome ? esc(c.nome) : c.max > 1 ? 'Convite para grupo' : 'Convite individual'}</b><small>${esc((c.insts || []).map(instNome).join(', '))} · ${c.usos || 0} de ${c.max} usado${c.max > 1 ? 's' : ''} · vence ${esc(until(c.expira))}${c.auto ? '' : ' · aprovação manual'}</small></div>
+      <button class="btn sm" data-cvver="${esc(id)}" ${c.seg ? '' : 'disabled'}>${ic('eye')} Link e QR</button><button class="btn sm danger-ghost" data-cvrev="${esc(id)}">${ic('trash')} Revogar</button></div>`).join('')}
+  </section>`;
+}
+function bindConvites() {
+  $$('[data-cvver]').forEach(b => b.onclick = async () => { try { const k = await sisKey(); mostraConvite(b.dataset.cvver, await unseal(k, S.conf.convites[b.dataset.cvver].seg)); } catch { toast('Não foi possível abrir o convite. Entre novamente.', 'error'); } });
+  $$('[data-cvrev]').forEach(b => b.onclick = async () => {
+    if (!await confirmDlg('Revogar este convite? O link deixa de funcionar; cadastros já feitos continuam.', {ok:'Revogar', danger:true})) return;
+    try { await saveConfig(c => { if (c.convites?.[b.dataset.cvrev]) { c.convites[b.dataset.cvrev].ativo = false; registrar(c, 'Revogou um convite'); } }); toast('Convite revogado', 'success'); admProfs(); } catch (e) { toast(friendlyError(e), 'error'); }
+  });
+  $$('[data-pap]').forEach(b => b.onclick = async () => { busy(b, true); await processaPedidos({aprovar:b.dataset.pap}); });
+  $$('[data-prc]').forEach(b => b.onclick = async () => { if (!await confirmDlg('Recusar este cadastro? O professor verá o aviso na tela dele.', {ok:'Recusar', danger:true})) return; await processaPedidos({recusar:b.dataset.prc}); });
+}
 function admProfs() {
   const st = userStats(), q = norm(S.admQ || '');
   if (S.admInst && !instMap()[S.admInst]) S.admInst = '';
@@ -2618,14 +2902,14 @@ function admProfs() {
         <div style="display:flex;gap:8px;flex:1;justify-content:flex-end;flex-wrap:wrap">
         ${multiInst() ? `<select class="input" id="admInstSel" style="width:auto;min-width:180px;height:38px"><option value="">Todas as instituições</option>${instOpts(fi)}</select>` : ''}
         <div class="search" style="max-width:300px;min-width:180px">${ic('search')}<input class="input" id="admQ" style="height:38px" placeholder="Buscar nome, usuário…" value="${esc(S.admQ || '')}"></div>
-        <button class="btn primary" id="newProf">${ic('plus')} Novo professor</button></div></div>
+        <button class="btn" id="invProf">${ic('link')} Convidar professor</button><button class="btn primary" id="newProf">${ic('plus')} Novo professor</button></div></div>
       <div class="u-head"><div>Nome</div><div>Perfil</div><div>Atividades</div><div>Entregas</div><div>Status</div><div></div></div>
       ${us.map(([k, u]) => { const s = st[k] || {atv:0, ent:0}, me = k === S.sess.user;
         return `<div class="u-row ${u.ativo === false ? 'off' : ''}">
-          <div class="who">${avatar(u.nome)}<div style="min-width:0"><b>${esc(u.nome)}${me ? ' <span class="badge muted" style="height:20px">você</span>' : ''}</b><small>@${esc(k)}${multiInst() ? ' · ' + esc(instsNomes(u)) : ''}${u.email ? ' · ' + esc(u.email) : ''}${Object.keys(S.conf.contas).length > 1 ? ' · conta ' + esc(u.conta) : ''}</small></div></div>
+          <div class="who">${avatar(u.nome)}<div style="min-width:0"><b>${esc(u.nome)}${me ? ' <span class="badge muted" style="height:20px">você</span>' : ''}</b><small>@${esc(k)}${multiInst() ? ' · ' + esc(instsNomes(u)) : ''}${u.indicadoPor ? ' · indicado por ' + esc(profName(u.indicadoPor)) : ''}${u.email ? ' · ' + esc(u.email) : ''}${Object.keys(S.conf.contas).length > 1 ? ' · conta ' + esc(u.conta) : ''}</small></div></div>
           <div class="u-hide">${u.papel === 'admin' ? '<span class="badge accent">Administrador</span>' : '<span class="badge muted">Professor</span>'}</div>
           <div class="u-hide"><b>${s.atv}</b></div><div class="u-hide"><b>${s.ent}</b></div>
-          <div>${u.ativo === false ? '<span class="badge danger">Desativado</span>' : u.trocarSenha ? '<span class="badge warn">Aguardando 1º acesso</span>' : '<span class="badge success">Ativo</span>'}</div>
+          <div style="display:flex;gap:4px;flex-wrap:wrap">${u.ativo === false ? '<span class="badge danger">Desativado</span>' : u.trocarSenha ? '<span class="badge warn">Aguardando 1º acesso</span>' : '<span class="badge success">Ativo</span>'}${planoBadge(u)}</div>
           <div class="u-actions">
             <button class="btn sm icon ghost" data-act="ver" data-u="${esc(k)}" title="Ver atividades">${ic('folder')}</button>
             <button class="btn sm icon ghost" data-act="edit" data-u="${esc(k)}" title="Editar">${ic('edit')}</button>
@@ -2635,10 +2919,13 @@ function admProfs() {
             <button class="btn sm icon ghost" data-act="del" data-u="${esc(k)}" title="Excluir" style="color:var(--danger)">${ic('trash')}</button>`}
           </div></div>`; }).join('') || '<div class="empty"><p>Nenhum usuário encontrado.</p></div>'}
     </section>
+    ${convitesHTML()}
     ${st.__legado ? `<p class="small muted" style="margin-top:12px">${st.__legado.atv} atividade(s) da versão anterior estão associadas ao administrador.</p>` : ''}`);
   const qi = $('#admQ'); qi.oninput = () => { S.admQ = qi.value; clearTimeout(qi._t); qi._t = setTimeout(() => { admProfs(); const n = $('#admQ'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 200); };
   const isel = $('#admInstSel'); if (isel) isel.onchange = () => { S.admInst = isel.value; admProfs(); };
   $('#newProf').onclick = () => profDialog();
+  $('#invProf').onclick = () => conviteDialog();
+  bindConvites();
   $$('[data-act]').forEach(b => b.onclick = () => {
     const k = b.dataset.u, u = S.conf.usuarios[k];
     if (b.dataset.act === 'ver') { S.ownerFilter = k; go('atividades'); }
@@ -2667,11 +2954,14 @@ function profDialog(editKey) {
       <span class="hint">${multiInst() ? 'Marque todas em que o professor trabalha. Com mais de uma, ele escolhe a instituição ao criar cada atividade.' : 'Para atender outra instituição, cadastre-a em Administração → Instituições.'}</span></div>
     <div class="row"><div class="field"><label for="nPapel">Perfil de acesso</label><select class="input" id="nPapel"><option value="professor" ${u?.papel !== 'admin' ? 'selected' : ''}>Professor</option><option value="admin" ${u?.papel === 'admin' ? 'selected' : ''}>Administrador</option></select><span class="hint">Administradores gerenciam usuários e armazenamento.</span></div>
     <div class="field" ${contas.length > 1 && !u ? '' : 'hidden'}><label for="nConta">Conta de armazenamento</label><select class="input" id="nConta">${contas.map(c => `<option value="${esc(c)}" ${(u?.conta || leastLoadedConta()) === c ? 'selected' : ''}>@${esc(c)}</option>`).join('')}</select><span class="hint">Sugerida a conta com menos professores.</span></div></div>
+    ${u && u.papel !== 'admin' ? `<div class="row"><div class="field"><label for="nPlano">Plano</label><select class="input" id="nPlano"><option value="">Sem cobrança</option><option value="teste" ${u.plano?.tipo === 'teste' ? 'selected' : ''}>Período de teste</option><option value="assinante" ${u.plano?.tipo === 'assinante' ? 'selected' : ''}>Assinante</option></select></div>
+      <div class="field"><label for="nPlanoAte" id="nPlanoAteL">${u.plano?.tipo === 'teste' ? 'Teste até' : 'Pago até'}</label><input class="input" id="nPlanoAte" type="date" value="${esc(((u.plano?.tipo === 'teste' ? u.plano.fimTeste : u.plano?.pagoAte) || '').slice(0, 10))}"></div></div>` : ''}
     ${u ? '' : `<div class="callout info small">${ic('key')}<div>Uma <b>senha temporária</b> será gerada. No primeiro acesso, o professor cria a própria senha — nem você terá acesso a ela.</div></div>`}`,
     footer:`<button class="btn ghost" data-close>Cancelar</button><button class="btn primary" id="nOk">${ic('check')} ${u ? 'Salvar' : 'Cadastrar'}</button>`,
     onMount(m) {
       if (!u) m.$('#nNome').oninput = () => { if (!m.$('#nUser').dataset.t) m.$('#nUser').value = suggestUser(m.$('#nNome').value); };
       if (!u) m.$('#nUser').oninput = () => { m.$('#nUser').dataset.t = 1; };
+      const npl = m.$('#nPlano'); if (npl) npl.onchange = () => { m.$('#nPlanoAteL').textContent = npl.value === 'teste' ? 'Teste até' : 'Pago até'; };
       if (!u) { const sug = () => { m.$('#nConta').value = contaPadrao($$('#nInsts input:checked', m.el).map(x => x.value)); }; sug(); $$('#nInsts input', m.el).forEach(x => x.onchange = sug); }
       setTimeout(() => m.$('#nNome').focus(), 60);
       m.$('#nOk').onclick = async () => {
@@ -2686,6 +2976,14 @@ function profDialog(editKey) {
           if (u) {
             await saveConfig(async c => {
               const x = c.usuarios[editKey]; x.nome = nome; x.email = email; registrar(c, `Editou @${editKey}`);
+              const npl = m.$('#nPlano');
+              if (npl) {
+                const tipo = npl.value, ate = m.$('#nPlanoAte').value ? new Date(m.$('#nPlanoAte').value + 'T23:59:00').toISOString() : null;
+                if (!tipo) delete x.plano;
+                else if (tipo === 'teste') x.plano = {...(x.plano || {}), tipo, inicio:x.plano?.inicio || new Date().toISOString(), fimTeste: ate || x.plano?.fimTeste || new Date(Date.now() + planoConf(c).testeDias * DIA).toISOString()};
+                else x.plano = {...(x.plano || {}), tipo, pagoAte: ate || undefined, preco: x.plano?.preco ?? planoConf(c).preco};
+                if ((u.plano?.tipo || '') !== tipo) registrar(c, `Plano de @${editKey}: ${tipo === 'assinante' ? 'assinante' : tipo === 'teste' ? 'período de teste' : 'sem cobrança'}`);
+              }
               const val = insts.filter(k => instMap(c)[k]);
               if (val.length) { x.insts = val.includes(x.inst) ? [x.inst, ...val.filter(k => k !== x.inst)] : val; x.inst = x.insts[0]; }
               if (x.papel !== papel && editKey !== S.sess.user) {
@@ -2708,17 +3006,22 @@ function profDialog(editKey) {
 function showCredentials(nome, user, pw, isNew) {
   const url = appBase() || '(publique o app em Administração → Sistema)';
   const instN = instsNomes(S.conf.usuarios[user]) || S.conf.instituicao;
-  const msg = `Olá, ${nome.split(' ')[0]}! ${isNew ? 'Seu acesso à plataforma de entregas de trabalhos' : 'Sua senha da plataforma de entregas'}${instN ? ' — ' + instN : ''} ${isNew ? 'foi criado' : 'foi redefinida'}.\n\n🔗 Endereço: ${url}\n👤 Usuário: ${user}\n🔑 Senha temporária: ${pw}\n\nNo primeiro acesso você criará sua senha pessoal. Dica: instale o app no celular pelo menu do navegador.`;
+  const acc = linkAcesso(user, pw);
+  const msg0 = `Olá, ${nome.split(' ')[0]}! ${isNew ? 'Seu acesso à plataforma de entregas de trabalhos' : 'Sua senha da plataforma de entregas'}${instN ? ' — ' + instN : ''} ${isNew ? 'foi criado' : 'foi redefinida'}.\n\n🔗 Endereço: ${url}\n👤 Usuário: ${user}\n🔑 Senha temporária: ${pw}\n\nNo primeiro acesso você criará sua senha pessoal. Dica: instale o app no celular pelo menu do navegador.`;
+  const msg = msg0 + (acc ? `\n\n📱 Acesso direto pelo celular (já preenche usuário e senha):\n${acc}` : '');
   modal({title: isNew ? 'Professor cadastrado' : 'Senha redefinida', body:`
     <p style="color:var(--text-2);margin-bottom:16px">Envie estes dados ao professor. <b>A senha temporária não poderá ser vista novamente.</b></p>
     <div class="info-list cred">
       <div><span>Endereço</span><b class="selectable" style="word-break:break-all">${esc(url)}</b></div>
       <div><span>Usuário</span><b class="selectable">${esc(user)}</b></div>
       <div><span>Senha temporária</span><b class="selectable" style="font-family:var(--mono);font-size:16px;color:var(--primary)">${esc(pw)}</b></div>
-    </div>`,
+    </div>
+    ${acc ? `<div style="margin-top:16px">${qrBox(acc, {titulo:'Acesso pelo celular', legenda:'Abre o app com usuário e senha já preenchidos.', arquivo:`acesso-${user}.png`})}</div>
+    <p class="small muted" style="margin-top:8px">${ic('lock')} O QR e o link levam a senha temporária: entregue só ao professor. No primeiro acesso ele cria a senha pessoal, e a temporária deixa de valer.</p>` : ''}`,
     footer:`<a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">${ic('chat')} WhatsApp</a><button class="btn" id="crMail">${ic('mail')} E-mail</button><button class="btn primary" id="crCopy">${ic('copy')} Copiar mensagem</button>`,
     onMount(m) {
       m.$('#crCopy').onclick = () => copyText(msg, 'Mensagem de acesso copiada');
+      if (acc) bindQrBox(m.el, acc);
       const em = S.conf.usuarios[user]?.email || '';
       m.$('#crMail').onclick = () => { location.href = `mailto:${encodeURIComponent(em)}?subject=${encodeURIComponent('Acesso à plataforma de entregas')}&body=${encodeURIComponent(msg)}`; };
     }});
@@ -2918,6 +3221,15 @@ function admSistema() {
     <section class="card form-card"><h3>${ic('phone')} Acesso em outros aparelhos</h3><p>Administradores e professores entram de qualquer aparelho só com usuário e senha — os tokens ficam cifrados na configuração e são liberados no login. Tudo é sincronizado: atividades, entregas, avaliações, itens lidos e preferências.</p>
       <div class="field"><span class="label">Endereço do sistema (recomendado)</span><span class="hint">Abra no novo aparelho e entre normalmente.</span></div>
       <div class="field" style="margin-bottom:0"><label for="sCode">Código de conexão</label><div class="input-group"><input class="input selectable" id="sCode" readonly value="${esc(bootCode())}" style="font-family:var(--mono);font-size:12.5px"><button class="btn" id="sCodeCp">${ic('copy')}</button></div><span class="hint">Use se abrir o arquivo do sistema localmente num aparelho novo: “Conectar a um sistema existente” → cole o código. Ele não contém senhas nem tokens.</span></div></section>
+    ${(() => { const pc = planoConf(c), us = Object.values(c.usuarios), ind = us.filter(u => u.viaConvite && u.plano), teste = us.filter(u => planoInfo(u)?.tipo === 'teste' && planoInfo(u).dias >= 0).length, fim = us.filter(u => planoInfo(u)?.tipo === 'teste' && planoInfo(u).dias < 0).length, ass = us.filter(u => u.plano?.tipo === 'assinante').length;
+      return `<section class="card form-card"><h3>${ic('gift')} Indicações e plano</h3><p>Professores cadastrados podem indicar colegas pelo menu <b>Indicar a um colega</b>: o link vai com uma mensagem sobre os recursos e benefícios. Quem se cadastra pela indicação informa a instituição (que é criada, se ainda não existir) e entra em período de teste.</p>
+      <label class="toggle"><div><b>Permitir indicações</b><small>Desligado, o botão some e os links de indicação deixam de funcionar.</small></div><span class="switch"><input type="checkbox" id="pAtivo" ${pc.ativo ? 'checked' : ''}><span></span></span></label>
+      <label class="toggle"><div><b>Concluir cadastros automaticamente</b><small>Desligado, cada cadastro por indicação espera sua aprovação em Professores.</small></div><span class="switch"><input type="checkbox" id="pAuto" ${pc.auto ? 'checked' : ''}><span></span></span></label>
+      <div class="row" style="margin-top:12px"><div class="field"><label for="pDias">Dias de teste grátis</label><input class="input" id="pDias" type="number" min="0" max="365" value="${pc.testeDias}"></div>
+      <div class="field"><label for="pPreco">Mensalidade (R$)</label><input class="input" id="pPreco" type="number" min="0" step="0.01" value="${pc.preco}"></div></div>
+      <div class="info-list" style="margin:0 0 12px"><div><span>Cadastros por indicação</span><b>${ind.length}</b></div><div><span>Em teste</span><b>${teste}</b></div><div><span>Teste encerrado (sem assinatura)</span><b>${fim}</b></div><div><span>Assinantes</span><b>${ass}</b></div></div>
+      <button class="btn" id="pSalvar">${ic('check')} Salvar</button>
+      <p class="hint" style="margin-top:8px">O sistema não faz cobranças: ao fim do teste, o professor é avisado no painel para falar com você. Marque quem pagou em Professores → editar → Plano.</p></section>`; })()}
     <section class="card form-card"><h3>${ic('clock')} Retenção de arquivos</h3><p>Por quanto tempo os arquivos dos alunos ficam na nuvem. Vale para as atividades criadas a partir de agora; as existentes mantêm o prazo com que foram criadas.</p>
       <div class="input-group" style="max-width:360px"><select class="input" id="sRet">${[10, 15, 30, 60, 90].map(n => `<option value="${n}" ${(c.retencaoDias || RETENCAO_DIAS) === n ? 'selected' : ''}>${n} dias após o prazo</option>`).join('')}</select><button class="btn" id="sRetOk">Salvar</button></div>
       <div class="callout info" style="margin-top:12px">${ic('trash')}<div>Sem prazo, ou em entrega atrasada, conta a partir do envio. A limpeza é feita automaticamente pelo app de professores e administradores enquanto estiverem em uso. Dados da entrega, notas e devolutivas são mantidos. Prazos maiores ocupam mais espaço nas contas do GitHub.</div></div></section>
@@ -2943,9 +3255,113 @@ function admSistema() {
     try { await saveConfig(c => { if (v) c.linkBase = v; else delete c.linkBase; registrar(c, v ? `Definiu o endereço dos links: ${v}` : 'Voltou ao endereço padrão dos links'); }); toast(v ? 'Endereço salvo. Os links dos alunos agora abrem direto na página de envio.' : 'Voltando ao endereço padrão.', 'success', 5000); admSistema(); }
     catch (e) { toast(friendlyError(e), 'error'); }
   };
+  $('#pSalvar').onclick = async () => {
+    const ativo = $('#pAtivo').checked, auto = $('#pAuto').checked, dias = Math.max(0, Math.min(365, Math.round(+$('#pDias').value || 0))), preco = Math.max(0, Math.round((+$('#pPreco').value || 0) * 100) / 100);
+    try {
+      await saveConfig(c => {
+        c.plano = {testeDias:dias, preco}; c.indicacao = {ativo, auto};
+        Object.values(c.convites || {}).forEach(v => { if (v.tipo === 'indicacao') { v.auto = auto; if (!ativo) v.ativo = false; } });
+        registrar(c, `Indicações ${ativo ? 'ativas' : 'desativadas'} · teste de ${dias} dias · ${precoTxt(preco)}/mês`);
+      });
+      if (ativo) await ensureIndicacao();
+      toast('Configurações de indicação salvas', 'success'); $('#shell')?.remove(); route();
+    } catch (e) { toast(friendlyError(e), 'error'); }
+  };
   $('#sRetOk').onclick = async () => { const v = +$('#sRet').value; try { await saveConfig(c => { c.retencaoDias = v; registrar(c, `Definiu a retenção de arquivos em ${v} dias`); }); toast(`Novas atividades guardarão os arquivos por ${v} dias`, 'success'); } catch (e) { toast(friendlyError(e), 'error'); } };
   $('#sBkp').onclick = () => backupCompleto($('#sBkp'));
   $('#sPub').onclick = async () => { const b = $('#sPub'); busy(b, true, 'Publicando…'); try { await publishApp(); toast('App publicado! Pode levar até 1 minuto para atualizar.', 'success', 5000); admSistema(); } catch (e) { busy(b, false); toast(friendlyError(e), 'error'); } };
+}
+
+/* ---------- página do convite (professor faz o próprio cadastro) ---------- */
+function convTela(titulo, lead, html) { $('#app').innerHTML = authLayout(titulo, lead, `<div class="card setup-card" style="max-width:480px">${html}</div>`); }
+function convErro(t, p) { convTela('Cadastro de professor', 'Plataforma de entregas de trabalhos acadêmicos.', `<div class="empty" style="padding:24px 0"><div class="empty-ic" style="background:var(--danger-50);color:var(--danger)">${ic('alert')}</div><h3>${esc(t)}</h3><p>${esc(p)}</p></div>`); }
+async function startConvite(code, ref) {
+  S.mode = 'conv'; clearInterval(S.convTimer);
+  const [id, seg] = String(code).split('.');
+  convTela('Cadastro de professor', 'Carregando seu convite…', '<div class="skel" style="height:260px"></div>');
+  if (!BOOT || !id || !seg) return convErro('Link incompleto', 'Abra o link exatamente como foi enviado, ou peça um novo convite.');
+  let conf; try { conf = await fetchConfigPublic(); } catch (e) { return convErro('Não foi possível abrir o convite', friendlyError(e)); }
+  const cv = conf.convites?.[id];
+  if (!cv || cv.h !== await segHash(seg)) return convErro('Convite inválido', 'Confira o link ou peça um novo convite ao administrador.');
+  const pend = store.get('conv:' + id);
+  if (pend) return aguardaCadastro(id, pend);
+  if (!conviteValido(cv)) return convErro('Convite encerrado', 'Este convite expirou ou já foi usado. Peça um novo ao administrador.');
+  const nomes = (cv.insts || []).map(k => instMap(conf)[k]?.nome).filter(Boolean);
+  const indic = cv.tipo === 'indicacao', pc = planoConf(conf), quem = ref && conf.usuarios?.[norm(ref)]?.nome;
+  const lead = indic
+    ? `${quem ? `<b>${esc(quem)}</b> indicou você. ` : ''}Receba os trabalhos da turma por um único link, avalie com nota e devolutiva e acompanhe quem ainda não entregou. <b>${pc.testeDias} dias grátis</b>; depois, ${esc(precoTxt(pc.preco))}/mês.`
+    : `Você foi convidado(a) para a plataforma${nomes.length ? ' de <b>' + esc(nomes.join(', ')) + '</b>' : ''}. Escolha seu usuário e uma senha só sua — ninguém mais terá acesso a ela.`;
+  convTela(indic ? `Experimente grátis por ${pc.testeDias} dias.` : 'Bem-vindo(a)! Crie seu acesso.', lead, `
+    <form id="cvForm" autocomplete="off">
+      <div class="eyebrow">Cadastro de professor</div><h2>Seus dados</h2>
+      ${nomes.length ? `<p class="muted small" style="margin-bottom:16px">${ic('cap')} ${esc(nomes.join(' · '))}</p>` : ''}
+      <div class="field"><label for="pvNome">Nome completo <span class="req">*</span></label><input class="input" id="pvNome" maxlength="80" autocomplete="name" value="${esc(cv.nome || '')}" placeholder="Como os alunos verão seu nome"></div>
+      ${indic ? `<div class="field"><label for="pvInst">Instituição onde você leciona <span class="req">*</span></label><input class="input" id="pvInst" maxlength="80" list="pvInstL" placeholder="Ex.: Escola Estadual Machado de Assis"><datalist id="pvInstL">${Object.values(instMap(conf)).map(i => `<option value="${esc(i.nome)}">`).join('')}</datalist><span class="hint">Se lecionar em mais de uma, informe a principal — as outras podem ser incluídas depois.</span></div>` : ''}
+      <div class="field"><label for="pvEmail">E-mail <span class="muted">(opcional)</span></label><input class="input" id="pvEmail" type="email" maxlength="120" autocomplete="email" value="${esc(cv.email || '')}"></div>
+      <div class="field"><label for="pvUser">Usuário <span class="req">*</span></label><input class="input" id="pvUser" maxlength="30" autocapitalize="off" spellcheck="false" placeholder="ex.: maria.souza"><span class="hint">Usado para entrar. Letras minúsculas, números, ponto, hífen ou sublinhado.</span></div>
+      <div class="row">${pwField('pvPw', 'Senha', 'mín. 8 caracteres', 'new-password')}${pwField('pvPw2', 'Confirmar senha', '', 'new-password')}</div>
+      <button class="btn primary lg block" id="pvBtn" type="submit">${ic('check')} Concluir cadastro</button>
+      <p class="small muted" style="margin-top:12px;text-align:center">${indic ? `Sem cartão de crédito. Teste grátis por ${pc.testeDias} dias; para continuar depois, ${esc(precoTxt(pc.preco))}/mês.` : `Convite válido até ${esc(fmtDTlong(cv.expira))}.`}</p>
+    </form>`);
+  bindEyes();
+  const nm = $('#pvNome'), us = $('#pvUser');
+  const sug = () => { if (!us.dataset.t) us.value = suggestUser(nm.value); };
+  nm.oninput = sug; us.oninput = () => { us.dataset.t = 1; }; sug();
+  setTimeout(() => (nm.value ? $('#pvPw') : nm).focus(), 60);
+  $('#cvForm').onsubmit = async e => {
+    e.preventDefault();
+    const nome = nm.value.trim().replace(/\s+/g, ' '), email = $('#pvEmail').value.trim(), user = norm(us.value), pw = $('#pvPw').value;
+    if (nome.length < 3 || nome.includes('@')) { nm.classList.add('err'); return toast('Informe seu nome completo (não o e-mail)', 'error'); }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return toast('E-mail inválido', 'error');
+    if (!validUser(user)) { us.classList.add('err'); return toast('Usuário: 3 a 30 caracteres, letras minúsculas, números, ponto, hífen ou sublinhado.', 'error', 6000); }
+    const instTxt = indic ? $('#pvInst').value.trim().replace(/\s+/g, ' ') : '';
+    if (indic && instTxt.length < 3) { $('#pvInst').classList.add('err'); return toast('Informe a instituição onde você leciona', 'error'); }
+    if (pw.length < 8) return toast('A senha precisa ter pelo menos 8 caracteres.', 'error');
+    if (pw !== $('#pvPw2').value) return toast('As senhas não conferem.', 'error');
+    const btn = $('#pvBtn'); busy(btn, true, 'Verificando…');
+    try {
+      const atual = await fetchConfigPublic();
+      if (atual.usuarios?.[user]) throw new Error('Esse usuário já existe. Escolha outro.');
+      if (!conviteValido(atual.convites?.[id])) throw new Error('Este convite acabou de expirar ou já foi usado.');
+      busy(btn, true, 'Criando suas chaves de segurança…');
+      const keys = await makeKeys(pw);
+      const c = atual.contas[cv.conta]?.lk ? atual.contas[cv.conta] : Object.values(atual.contas).find(x => x.principal && x.lk) || Object.values(atual.contas).find(x => x.lk);
+      if (!c) throw new Error('O sistema ainda não está pronto para cadastros. Avise o administrador.');
+      const token = decodeLink(c.lk).t;
+      busy(btn, true, 'Enviando cadastro…');
+      const g = (await withRetry(() => gh('/gists', {method:'POST', token, body:{description:`${TAG_PED} ${user}`, public:false,
+        files:{'pedido.json':{content:JSON.stringify({v:1, convite:id, segredo:seg, user, nome, email, instituicao:instTxt || undefined, ref: ref ? norm(ref) : undefined, pub:keys.pub, chave:keys.chave, em:new Date().toISOString()}, null, 1)}}}}))).data;
+      const p = {gid:g.id, token, user, nome, x:keys.pub.x, auto:cv.auto, seg, ref};
+      store.set('conv:' + id, p); store.set('lastUser', user);
+      aguardaCadastro(id, p);
+    } catch (er) { busy(btn, false); toast(er.status ? friendlyError(er) : er.message, 'error', 6000); }
+  };
+}
+// espera o app do administrador concluir o cadastro (ou recusar, com o motivo)
+function aguardaCadastro(id, p) {
+  clearInterval(S.convTimer);
+  const tela = (estado, motivo = '') => {
+    if (estado === 'ok') convTela('Tudo pronto!', 'Seu cadastro foi concluído. Entre com o usuário e a senha que você escolheu.', `
+      <div class="empty" style="padding:16px 0"><div class="empty-ic" style="background:var(--success-50);color:var(--success)">${ic('check')}</div><h3>Cadastro concluído</h3><p>Usuário: <b>${esc(p.user)}</b></p>
+      <button class="btn primary lg" id="cvEntrar">${ic('key')} Entrar agora</button></div>`);
+    else if (estado === 'recusado') convTela('Cadastro não concluído', 'Veja o motivo abaixo.', `
+      <div class="empty" style="padding:16px 0"><div class="empty-ic" style="background:var(--danger-50);color:var(--danger)">${ic('alert')}</div><h3>Não foi possível concluir</h3><p>${esc(motivo)}</p>
+      <button class="btn primary" id="cvDeNovo">${ic('refresh')} Corrigir e enviar de novo</button></div>`);
+    else convTela('Cadastro enviado!', p.auto ? 'Seu cadastro será concluído automaticamente em instantes.' : 'Seu cadastro foi enviado para aprovação do administrador.', `
+      <div class="empty" style="padding:16px 0"><div class="empty-ic">${ic('loader', 'spin')}</div><h3>${p.auto ? 'Concluindo seu cadastro…' : 'Aguardando aprovação'}</h3>
+      <p>${p.auto ? 'Isso acontece assim que o sistema da coordenação estiver aberto — normalmente em poucos minutos.' : 'Você será avisado(a) nesta tela quando for aprovado.'} Pode fechar esta página: depois é só entrar com <b>${esc(p.user)}</b> e a senha que você criou.</p></div>`);
+    const en = $('#cvEntrar'); if (en) en.onclick = () => { store.del('conv:' + id); S.prefill = {u:p.user}; history.replaceState(null, '', location.pathname + location.search + '#/'); route(); };
+    const dn = $('#cvDeNovo'); if (dn) dn.onclick = () => { store.del('conv:' + id); gh('/gists/' + p.gid, {method:'DELETE', token:p.token}).catch(() => {}); startConvite(`${id}.${p.seg}`, p.ref); };
+  };
+  tela('espera');
+  const checa = async () => {
+    try {
+      const conf = await fetchConfigPublic(), u = conf.usuarios?.[p.user];
+      if (u && u.pub?.x === p.x) { clearInterval(S.convTimer); return tela('ok'); }
+      try { const d = JSON.parse((await gh('/gists/' + p.gid, {token:p.token})).data.files['pedido.json'].content); if (d.status === 'recusado') { clearInterval(S.convTimer); return tela('recusado', d.motivo || 'Cadastro recusado.'); } } catch {}
+    } catch {}
+  };
+  checa(); S.convTimer = setInterval(() => { if (S.mode === 'conv') checa(); else clearInterval(S.convTimer); }, 15000);
 }
 
 /* =========================================================
@@ -3244,6 +3660,19 @@ function route() {
   if (parts[0] === 'e' && parts[1]) { if (URL_BOOT) BOOT = {...(BOOT?.cfg === URL_BOOT.cfg ? BOOT : {}), ...URL_BOOT}; return startStudentShort(parts[1]); }
   if (parts[0] === 'entregar' && parts[1]) return startStudent(parts[1]);
   S.mode = 'prof'; document.title = APP;
+  if (parts[0] === 'convite' && parts[1]) return startConvite(parts[1], parts[2]);
+  // link/QR de acesso: preenche usuário e senha temporária e tira a senha da barra de endereço
+  if (parts[0] === 'acesso' && parts[1]) {
+    let d = null; try { d = decodeLink(parts[1]); } catch {}
+    history.replaceState(null, '', location.pathname + location.search + '#/');
+    if (!d?.u) return route();
+    if (S.sess && S.sess.user !== d.u) {
+      return confirmDlg(`Este aparelho está conectado como ${S.sess.nome}. Sair para entrar como ${d.u}?`, {ok:'Sair e continuar', title:'Trocar de usuário'})
+        .then(ok => { if (ok) { S.prefill = d; logout(); } else route(); });
+    }
+    if (!S.sess) S.prefill = d;
+    return route();
+  }
   if (!BOOT) return viewInstall();
   if (!S.sess) return viewLogin();
   if (S.mustChange || S.sess.trocar) return viewTrocarSenha();
@@ -3269,7 +3698,7 @@ document.addEventListener('keydown', e => {
 addEventListener('hashchange', route);
 addEventListener('online', () => { toast('Conexão restabelecida', 'success'); S.lastListPoll = 0; S.lastDetailPoll = 0; });
 addEventListener('offline', () => { setLive(false); toast('Você está offline', 'error'); });
-window.installApp = installApp;
+window.installApp = installApp; window.indicarDialog = indicarDialog;
 applyTheme();
 setupPWA();
 window.logout = logout; window.confirmDlg = confirmDlg;
@@ -3278,7 +3707,7 @@ if (S.sess) {
   startPolling();
   $('#app').innerHTML = `<div style="height:100vh;display:grid;place-items:center">${ic('loader', 'spin')}</div>`;
   if (/^#\/(entregar|e)\//.test(location.hash)) route();
-  else watchConfig().catch(() => {}).then(() => S.sess && loadPerfil()).then(() => ensureLinkKeys()).then(() => ensureInstituicoes()).then(() => ensureChaveSistema()).catch(() => {}).then(() => autoUpdatePublished()).catch(() => {}).finally(() => { if (S.sess) route(); });
+  else watchConfig().catch(() => {}).then(() => S.sess && loadPerfil()).then(() => ensureLinkKeys()).then(() => ensureInstituicoes()).then(() => ensureChaveSistema()).catch(() => {}).then(() => ensureIndicacao()).catch(() => {}).then(() => autoUpdatePublished()).catch(() => {}).finally(() => { if (S.sess) route(); });
 } else route();
 </script>
 </body>
