@@ -484,6 +484,47 @@ select.input{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xml
 @media (min-width:861px){.hide-d{display:none!important}}
 @media (display-mode:standalone){body{user-select:none;-webkit-user-select:none}input,textarea,.selectable{user-select:text;-webkit-user-select:text}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.home-hero{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;padding:26px 28px;margin-bottom:20px;position:relative;overflow:hidden;border:0;color:#fff;background:linear-gradient(120deg,#1F4E79,#0F233A)}
+.home-hero.turno-manha{background:linear-gradient(120deg,#2D6CA2 0%,#1F4E79 55%,#36C2B4 140%)}
+.home-hero.turno-tarde{background:linear-gradient(120deg,#1F4E79 0%,#2A5F8F 60%,#E39B3B 160%)}
+.home-hero.turno-noite{background:linear-gradient(120deg,#0F233A 0%,#1A3A5C 70%,#4B3F8F 150%)}
+.home-hero::after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:rgba(255,255,255,.07);pointer-events:none}
+.home-hero .eyebrow{color:rgba(255,255,255,.75)}
+.home-hero h2{font-size:28px;font-weight:800;letter-spacing:-.02em;margin:4px 0 6px}
+.home-hero p{color:rgba(255,255,255,.85);font-size:14.5px}
+.home-hero p b{color:#fff}
+.hh-txt{min-width:0;flex:1 1 320px;position:relative;z-index:1}
+.hh-actions{display:flex;gap:10px;flex-wrap:wrap;position:relative;z-index:1}
+.home-hero .btn:not(.primary){background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.25)}
+.home-hero .btn:not(.primary):hover{background:rgba(255,255,255,.2)}
+.home-hero .btn.primary{background:#fff;color:#0F233A;border-color:#fff}
+.stat-link{color:inherit;text-decoration:none!important;transition:transform .15s,box-shadow .15s}
+.stat-link:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.todo-item{display:flex;align-items:center;gap:12px;padding:13px 20px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .15s}
+.todo-item:last-child{border-bottom:0}
+.todo-item:hover{background:var(--surface-2)}
+.todo-item .t{flex:1;min-width:0;font-size:14px}
+.todo-item .t b{font-weight:700;display:block}
+.todo-item .t small{display:block;color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.td-ic{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;flex:none;background:var(--surface-2);color:var(--muted)}
+.td-ic .ic{width:18px;height:18px}
+.td-ic.warn{background:var(--warn-50);color:var(--warn)}.td-ic.danger{background:var(--danger-50);color:var(--danger)}.td-ic.info{background:var(--info-50);color:var(--info)}
+.home-atvs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.home-atv{display:block;padding:16px 20px;border-bottom:1px solid var(--border);border-right:1px solid var(--border);color:inherit;text-decoration:none!important;transition:background .15s}
+.home-atv:hover{background:var(--surface-2)}
+.home-atv .top{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.home-atv b{font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.home-atv small{color:var(--muted);font-size:12.5px;display:block}
+.home-atv small b{font-size:12.5px;color:var(--text)}
+.home-atv .meter{height:6px}
+.onboard h3{font-size:18px;font-weight:800}
+.ob-step{display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid var(--border)}
+.ob-step .n{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;font-weight:800;background:var(--primary-50);color:var(--primary)}
+.ob-step.ok .n{background:var(--success-50);color:var(--success)}
+.ob-step.ok b{text-decoration:line-through;color:var(--muted)}
+.ob-step>div{flex:1;min-width:0}.ob-step b{display:block}.ob-step small{color:var(--muted);font-size:13px}
+.ob-extra{display:flex;gap:8px;flex-wrap:wrap;padding-top:14px;border-top:1px solid var(--border)}
+@media (max-width:860px){.home-hero{padding:20px}.home-hero h2{font-size:23px}.hh-actions .btn{flex:1 1 auto}.home-atvs{grid-template-columns:1fr}.home-atv{border-right:0}}
 .bol-wrap{overflow:auto;max-width:100%}
 .bol{border-collapse:collapse;width:100%;font-size:13.5px}
 .bol th,.bol td{padding:9px 12px;border-bottom:1px solid var(--border);text-align:center;white-space:nowrap}
@@ -893,7 +934,7 @@ const S = {
   filter:'', atvFilter:'todas', live:true
 };
 const go = p => { location.hash = '#/' + p; };
-const firstName = () => (S.cfg?.name || '').split(' ')[0] || 'Professor(a)';
+const firstName = () => nomeExibicao().split(' ')[0] || 'Professor(a)';
 function totalUnread() { return S.sess ? mine().reduce((a, i) => a + unreadOf(i.id), 0) : 0; }
 function updateBadges() {
   const n = totalUnread();
@@ -927,7 +968,7 @@ function ensureShell() {
       </nav>
       <div class="side-foot">
         <button class="side-link install-btn" ${deferredPrompt ? '' : 'hidden'} onclick="installApp()">${ic('phone')}<span>Instalar aplicativo</span></button>
-        <div class="me">${avatar(c.name)}<div style="min-width:0"><b>${esc(c.name)}</b><small>${isAdmin() ? 'Administrador' : 'Professor(a)'}</small></div><button class="side-out" title="Sair" onclick="confirmDlg('Sair da sua conta neste dispositivo?',{ok:'Sair'}).then(o=>o&&logout())">${ic('logout')}</button></div>
+        <div class="me">${avatar(nomeExibicao())}<div style="min-width:0"><b>${esc(nomeExibicao())}</b><small>${isAdmin() ? 'Administrador' : 'Professor(a)'}</small></div><button class="side-out" title="Sair" onclick="confirmDlg('Sair da sua conta neste dispositivo?',{ok:'Sair'}).then(o=>o&&logout())">${ic('logout')}</button></div>
       </div>
     </aside>
     <div class="main">
@@ -1749,67 +1790,156 @@ function viewTrocarSenha() {
 }
 
 /* ---------- PAINEL ---------- */
-function greeting() { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; }
+// saudação pelo turno: madrugada e noite = "Boa noite" (antes, de 0h às 5h aparecia "Bom dia")
+const turno = (h = new Date().getHours()) => h >= 5 && h < 12 ? 'manha' : h >= 12 && h < 18 ? 'tarde' : 'noite';
+function greeting() { return {manha:'Bom dia', tarde:'Boa tarde', noite:'Boa noite'}[turno()]; }
+// nome para exibir: o do cadastro; se alguém cadastrou um e-mail no lugar do nome, monta o nome a partir dele
+function nomeExibicao() {
+  let n = (S.conf?.usuarios?.[S.sess?.user]?.nome || S.cfg?.name || '').trim();
+  if (!n || n.includes('@')) {
+    const base = (n.includes('@') ? n.split('@')[0] : '') || S.sess?.user || '';
+    n = base.split(/[._\-\s\d]+/).filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1).toLowerCase()).join(' ');
+  }
+  return n;
+}
 async function viewPainel() {
   setPage({nav:'painel', title:'Painel', sub:new Date().toLocaleDateString('pt-BR', {weekday:'long', day:'numeric', month:'long'})});
-  viewHTML(`<div class="hello"><div><div class="eyebrow">Visão geral</div><h2>${greeting()}, ${esc(firstName())}</h2></div></div>
+  viewHTML(`<div class="home-hero card"><div class="skel" style="height:22px;width:40%;margin-bottom:12px"></div><div class="skel" style="height:34px;width:60%"></div></div>
     <div class="stats">${'<div class="card stat"><div class="skel" style="width:100%;height:46px"></div></div>'.repeat(4)}</div>
     <div class="card card-pad"><div class="skel" style="height:180px"></div></div>`);
-  S.onListChange = paintPainel;
+  S.onListChange = () => { paintPainel(); atualizaPainel(); };
   if (S.list.length) paintPainel();
   try { await syncList(true); } catch (e) { setLive(false); if (!S.list.length) toast(friendlyError(e), 'error'); }
   if (isAdmin() && !appBase()) S.needPublish = true;
   paintPainel();
-  const recent = mine().sort((a, b) => new Date(b.updated) - new Date(a.updated)).slice(0, 8);
-  for (const it of recent) { if (!S.details[it.id] || !S.meta[it.id]) { try { await loadDetail(it.id); } catch {} } }
-  if (location.hash.startsWith('#/painel') || location.hash === '' || location.hash === '#/') paintPainel();
+  await atualizaPainel();
+  // muda a saudação sozinha quando o turno vira, com o painel aberto
+  clearInterval(S.turnoTimer); S.turnoAtual = turno();
+  S.turnoTimer = setInterval(() => { if (turno() !== S.turnoAtual) { S.turnoAtual = turno(); paintPainel(); } }, 60000);
+}
+const noPainel = () => location.hash === '' || location.hash === '#/' || location.hash.startsWith('#/painel');
+// carrega/atualiza os detalhes das atividades em andamento (pendências, prazos, listas da turma, entregas recentes).
+// Atualiza também quando chegam entregas novas — antes o painel continuava mostrando os números antigos.
+async function atualizaPainel() {
+  if (S.painelCarregando) { S.painelDeNovo = true; return; }
+  S.painelCarregando = true;
+  try {
+    do {
+      S.painelDeNovo = false;
+      const alvo = mine().filter(it => { const m = S.meta[it.id]; return !m || canOpenForm(m) || (Date.now() - new Date(it.updated)) < 30 * DIA; })
+        .sort((a, b) => new Date(b.updated) - new Date(a.updated)).slice(0, 20)
+        .filter(it => !S.details[it.id] || S.details[it.id].d.entregas.length !== it.entregas.length);
+      for (const it of alvo) { try { await loadDetail(it.id); } catch {} if (!noPainel()) return; }
+      if (alvo.length && noPainel()) paintPainel();
+    } while (S.painelDeNovo);
+  } finally { S.painelCarregando = false; }
+}
+// tudo que pede ação do professor, do mais urgente para o menos
+function pendencias() {
+  const out = [], agora = Date.now();
+  mine().forEach(it => {
+    const det = S.details[it.id]?.d, m = S.meta[it.id] || {}, titulo = det?.atv.titulo || it.titulo;
+    if (det) {
+      const ativas = det.entregas.filter(e => !e._substituida && !e._locked);
+      const pend = ativas.filter(e => det.aval[e.id]?.status !== 'avaliado' && det.aval[e.id]?.status !== 'ajuste');
+      if (pend.length) out.push({p:2, ic:'edit', k:'warn', id:it.id, eid:pend[pend.length - 1].id, t:`Avaliar ${pend.length} entrega${pend.length > 1 ? 's' : ''}`, s:titulo, btn:'Avaliar'});
+      const exp = det.entregas.filter(e => temArquivos(e) && diasAte(expiraEm(e, det.atv)) <= 3).length;
+      if (exp) out.push({p:1, ic:'clock', k:'danger', id:it.id, t:`${exp} arquivo${exp > 1 ? 's' : ''} perto de ser apagado${exp > 1 ? 's' : ''}`, s:`${titulo} · baixe uma cópia`, btn:'Abrir'});
+      if (det.atv.prazo && new Date(det.atv.prazo) < agora && det.alunos?.length) {
+        const f = faltantes(det).length;
+        if (f) out.push({p:4, ic:'users', k:'muted', id:it.id, t:`${f} aluno${f > 1 ? 's' : ''} sem entrega`, s:`${titulo} · prazo encerrado`, btn:'Ver'});
+      }
+    }
+    if (m.prazo && m.aberta !== false) {
+      const ms = new Date(m.prazo) - agora;
+      if (ms > 0 && ms < 7 * DIA) {
+        const n = det ? det.entregas.filter(e => !e._substituida).length : it.entregas.length, tot = det?.alunos?.length;
+        out.push({p: ms < DIA ? 0 : 3, ic:'calendar', k: ms < DIA ? 'danger' : 'info', id:it.id, t:`Prazo ${until(m.prazo)}`, s:`${titulo} · ${tot ? `${n} de ${tot} entregaram` : `${n} entrega${n === 1 ? '' : 's'}`}`, btn:'Abrir'});
+      }
+    }
+  });
+  return out.sort((a, b) => a.p - b.p);
 }
 function paintPainel() {
-  if (!$('#view') || S.currentDetail) return;
+  if (!$('#view') || S.currentDetail || !(location.hash === '' || location.hash === '#/' || location.hash.startsWith('#/painel'))) return;
   const today = new Date(); today.setHours(0, 0, 0, 0);
-  const L = mine();
+  const L = mine(), nome = nomeExibicao(), primeiro = nome.split(' ')[0] || 'Professor(a)';
   const total = L.reduce((a, i) => a + i.entregas.length, 0);
   const hoje = L.reduce((a, i) => a + i.entregas.filter(n => tsFromName(n) >= today.getTime()).length, 0);
   const abertas = L.filter(i => { const m = S.meta[i.id]; return !m || canSubmit(m); }).length;
   let avaliadas = 0, pend = 0;
-  Object.entries(S.details).filter(([k]) => isMine(itemOf(k))).forEach(([, {d}]) => d.entregas.filter(e => !e._substituida).forEach(e => { (d.aval[e.id]?.status === 'avaliado') ? avaliadas++ : pend++; }));
+  Object.entries(S.details).filter(([k]) => isMine(itemOf(k))).forEach(([, {d}]) => d.entregas.filter(e => !e._substituida && !e._locked).forEach(e => { (d.aval[e.id]?.status === 'avaliado') ? avaliadas++ : pend++; }));
   const feed = [];
   Object.entries(S.details).filter(([k]) => isMine(itemOf(k))).forEach(([, {d}]) => d.entregas.forEach(e => feed.push({e, d})));
   feed.sort((a, b) => new Date(b.e.enviadoEm) - new Date(a.e.enviadoEm));
-  const empty = !L.length;
-  const needUrl = !appBase();
+  const todo = pendencias(), empty = !L.length, needUrl = !appBase();
+  const insts = S.conf?.usuarios?.[S.sess.user] ? instsOf(S.conf.usuarios[S.sess.user]).map(instNome).filter(Boolean) : [];
+  const dataTxt = new Date().toLocaleDateString('pt-BR', {weekday:'long', day:'numeric', month:'long'});
+  const resumo = empty ? 'Vamos preparar sua primeira atividade? Leva menos de um minuto.'
+    : [hoje ? `<b>${hoje}</b> entrega${hoje > 1 ? 's' : ''} chegaram hoje` : 'Nenhuma entrega nova hoje', pend ? `<b>${pend}</b> aguardando avaliação` : 'nada pendente de avaliação'].join(' · ') + '.';
+  const notifPend = 'Notification' in window && Notification.permission === 'default';
+  const passos = [
+    {ok: L.length > 0, t:'Crie uma atividade', s:'Título, turma, prazo e formatos aceitos.', href:'#/nova'},
+    {ok: L.some(i => i.entregas.length), t:'Envie o link para a turma', s:'Por WhatsApp, e-mail ou no ambiente virtual. Os alunos não precisam de conta.'},
+    {ok: avaliadas > 0, t:'Avalie com nota e devolutiva', s:'O aluno consulta o resultado pelo protocolo.'}];
+  const st = (k, n, rotulo, ic_, href, extra = '') => `<a class="card stat ${k} stat-link" href="${href}"><div class="s-ic">${ic(ic_)}</div><div><b>${n}${extra}</b><span>${rotulo}</span></div></a>`;
   viewHTML(`
-    <div class="hello"><div><div class="eyebrow">Visão geral</div><h2>${greeting()}, ${esc(firstName())}</h2></div>
-      <a class="btn primary hide-m" href="#/nova">${ic('plus')} Nova atividade</a></div>
-    ${(() => { const L2 = Object.entries(S.details).filter(([k]) => isMine(itemOf(k))).map(([k, {d}]) => ({k, d, n:d.entregas.filter(e => temArquivos(e) && diasAte(expiraEm(e, d.atv)) <= 3).length})).filter(x => x.n);
-      return L2.length ? `<div class="callout danger" style="margin-bottom:18px">${ic('clock')}<div><b>Arquivos prestes a expirar:</b> ${L2.map(x => `<a href="#/atividade/${x.k}">${esc(x.d.atv.titulo)}</a> (${x.n})`).join(', ')}. Os trabalhos ficam na nuvem por tempo limitado após o prazo — baixe uma cópia se precisar guardar.</div></div>` : ''; })()}
-    ${needUrl && !empty ? `<div class="callout warn" style="margin-bottom:18px">${ic('globe')}<div><b>Falta um passo para gerar os links dos alunos:</b> publique o app no seu Gist. <a href="#/config">Abrir configurações →</a></div></div>` : ''}
+    <section class="card home-hero turno-${turno()}">
+      <div class="hh-txt">
+        <div class="eyebrow">${esc(dataTxt)}${insts.length ? ' · ' + esc(insts.join(' · ')) : ''}</div>
+        <h2>${greeting()}, ${esc(primeiro)}!</h2>
+        <p>${resumo}</p>
+      </div>
+      <div class="hh-actions">
+        <a class="btn primary lg" href="#/nova">${ic('plus')} Nova atividade</a>
+        ${empty ? '' : `<a class="btn lg" href="#/atividades">${ic('folder')} Atividades</a><a class="btn lg" href="#/boletim">${ic('sheet')} Boletim</a>`}
+      </div>
+    </section>
+    ${(S.conf?.usuarios?.[S.sess.user]?.nome || '').includes('@') ? `<div class="callout warn" style="margin-bottom:18px;align-items:center">${ic('users')}<div style="flex:1"><b>Seu nome está cadastrado como e-mail.</b> ${isAdmin() ? 'Corrija para ser chamado(a) pelo nome em todo o sistema e nas mensagens aos alunos.' : 'Peça ao administrador para corrigir seu cadastro.'}</div>${isAdmin() ? '<button class="btn sm primary" id="hNome">Corrigir meu nome</button>' : ''}</div>` : ''}
+    ${needUrl && !empty ? `<div class="callout warn" style="margin-bottom:18px">${ic('globe')}<div><b>Falta um passo para gerar os links dos alunos:</b> ${isAdmin() ? 'publique o app em <a href="#/admin/sistema">Administração → Sistema</a>.' : 'peça ao administrador para publicar o app.'}</div></div>` : ''}
+    ${notifPend && !empty ? `<div class="callout info" style="margin-bottom:18px;align-items:center">${ic('bell')}<div style="flex:1"><b>Receba um aviso a cada entrega</b>, mesmo com o app em segundo plano.</div><button class="btn sm primary" id="hNotif">Ativar alertas</button></div>` : ''}
+    ${empty ? `
+    <section class="card card-pad onboard">
+      <h3 style="margin-bottom:4px">Primeiros passos</h3><p class="muted small" style="margin-bottom:16px">Três passos e sua turma já estará enviando trabalhos.</p>
+      ${passos.map((x, i) => `<div class="ob-step ${x.ok ? 'ok' : ''}"><span class="n">${x.ok ? ic('check') : i + 1}</span><div><b>${x.t}</b><small>${x.s}</small></div>${x.href && !x.ok ? `<a class="btn sm primary" href="${x.href}">Começar</a>` : ''}</div>`).join('')}
+      <div class="ob-extra">${!isStandalone() ? `<button class="btn sm" onclick="installApp()">${ic('phone')} Instalar como app</button>` : ''}${notifPend ? `<button class="btn sm" id="hNotif">${ic('bell')} Ativar alertas</button>` : ''}<button class="btn sm ghost" onclick="showHelp()">${ic('help')} Como funciona</button></div>
+    </section>` : `
     <div class="stats">
-      <div class="card stat s1"><div class="s-ic">${ic('folder')}</div><div><b>${abertas}</b><span>Atividades abertas</span></div></div>
-      <div class="card stat s2"><div class="s-ic">${ic('inbox')}</div><div><b>${total}</b><span>Entregas recebidas</span></div></div>
-      <div class="card stat s3"><div class="s-ic">${ic('clock')}</div><div><b>${hoje}</b><span>Recebidas hoje</span></div></div>
-      <div class="card stat s4"><div class="s-ic">${ic('award')}</div><div><b>${avaliadas}<small class="muted" style="font-size:14px;font-weight:600"> / ${avaliadas + pend}</small></b><span>Avaliadas</span></div></div>
+      ${st('s1', abertas, 'Atividades abertas', 'folder', '#/atividades')}
+      ${st('s4', pend, 'Para avaliar', 'edit', todo.find(x => x.eid) ? `#/atividade/${todo.find(x => x.eid).id}` : '#/atividades')}
+      ${st('s3', hoje, 'Recebidas hoje', 'clock', '#/atividades')}
+      ${st('s2', total, 'Entregas recebidas', 'inbox', '#/atividades')}
     </div>
-    ${empty ? `<div class="card"><div class="empty"><div class="empty-ic">${ic('cap')}</div><h3>Crie sua primeira atividade</h3><p>Em menos de um minuto você terá um link para enviar à turma. As entregas chegam aqui automaticamente.</p><a class="btn primary lg" href="#/nova">${ic('plus')} Nova atividade</a></div></div>` : `
     <div class="grid-2">
       <section class="card">
-        <div class="card-head"><h3>${ic('inbox')} Entregas recentes</h3><span class="live" style="height:24px;font-size:11.5px"><i></i>tempo real</span></div>
-        ${feed.length ? feed.slice(0, 8).map(({e, d}) => `
-          <div class="feed-item" data-go="${d.id}" data-eid="${esc(e.id)}">${avatar(e.nome)}
-            <div class="t"><b>${esc(e.nome)}</b> entregou<small>${esc(d.atv.titulo)} · ${rel(e.enviadoEm)}</small></div>
-            ${e.atrasado ? '<span class="badge warn hide-m">Atrasado</span>' : ''}${stBadge(d.aval[e.id]?.status)}
-          </div>`).join('') : `<div class="empty"><div class="empty-ic">${ic('inbox')}</div><h3>Nenhuma entrega ainda</h3><p>Compartilhe o link de uma atividade. Assim que um aluno enviar, ela aparece aqui.</p></div>`}
+        <div class="card-head"><h3>${ic('zap')} Para fazer agora ${todo.length ? `<span class="count">${todo.length}</span>` : ''}</h3></div>
+        ${todo.length ? todo.slice(0, 8).map(x => `<div class="todo-item" data-go="${x.id}" ${x.eid ? `data-eid="${esc(x.eid)}"` : ''}><span class="td-ic ${x.k}">${ic(x.ic)}</span><div class="t"><b>${esc(x.t)}</b><small>${esc(x.s)}</small></div><span class="btn sm">${x.btn}</span></div>`).join('')
+          : `<div class="empty" style="padding:32px 20px"><div class="empty-ic" style="background:var(--success-50);color:var(--success)">${ic('check')}</div><h3>Tudo em dia</h3><p>Nenhuma avaliação pendente nem prazo nos próximos dias.</p></div>`}
       </section>
       <section class="card">
-        <div class="card-head"><h3>${ic('folder')} Atividades</h3><a class="btn sm ghost" href="#/atividades">Ver todas ${ic('chevron')}</a></div>
-        ${[...L].sort((a, b) => new Date(b.updated) - new Date(a.updated)).slice(0, 5).map(it => {
-          const m = S.meta[it.id], st = atvStatus(m || {titulo:it.titulo}), un = unreadOf(it.id);
-          return `<a class="mini-atv" href="#/atividade/${it.id}"><div class="top"><b>${esc(it.titulo)}</b>${un ? `<span class="new-pill">+${un}</span>` : `<span class="badge ${st.k}">${st.t}</span>`}</div>
-            <small>${esc(it.turma || 'Sem turma')} · ${it.entregas.length} entrega${it.entregas.length === 1 ? '' : 's'}${m?.prazo ? ' · prazo ' + fmtDT(m.prazo) : ''}</small></a>`;
-        }).join('')}
+        <div class="card-head"><h3>${ic('inbox')} Entregas recentes</h3><span class="live" style="height:24px;font-size:11.5px"><i></i>tempo real</span></div>
+        ${feed.length ? feed.slice(0, 6).map(({e, d}) => `
+          <div class="feed-item" data-go="${d.id}" data-eid="${esc(e.id)}">${avatar(e.nome)}
+            <div class="t"><b>${esc(e.nome)}</b><small>${esc(d.atv.titulo)} · ${rel(e.enviadoEm)}</small></div>
+            ${e.atrasado ? '<span class="badge warn hide-m">Atrasado</span>' : ''}${stBadge(d.aval[e.id]?.status)}
+          </div>`).join('') : `<div class="empty" style="padding:32px 20px"><div class="empty-ic">${ic('inbox')}</div><h3>Nenhuma entrega ainda</h3><p>Assim que um aluno enviar, ela aparece aqui com aviso sonoro.</p></div>`}
       </section>
-    </div>`}`);
-  $$('.feed-item').forEach(el => el.onclick = () => { S.openEid = el.dataset.eid; go('atividade/' + el.dataset.go); });
+    </div>
+    <section class="card" style="margin-top:20px">
+      <div class="card-head"><h3>${ic('folder')} Suas atividades</h3><a class="btn sm ghost" href="#/atividades">Ver todas ${ic('chevron')}</a></div>
+      <div class="home-atvs">${[...L].sort((a, b) => new Date(b.updated) - new Date(a.updated)).slice(0, 6).map(it => {
+        const m = S.meta[it.id], st2 = atvStatus(m || {titulo:it.titulo}), un = unreadOf(it.id), det = S.details[it.id]?.d;
+        const n = det ? det.entregas.filter(e => !e._substituida).length : it.entregas.length, tot = det?.alunos?.length;
+        const av = det ? det.entregas.filter(e => !e._substituida && det.aval[e.id]?.status === 'avaliado').length : null;
+        return `<a class="home-atv" href="#/atividade/${it.id}"><div class="top"><b>${esc(it.titulo)}</b>${un ? `<span class="new-pill">+${un}</span>` : `<span class="badge ${st2.k}">${st2.t}</span>`}</div>
+          <small>${esc(it.turma || 'Sem turma')}${m?.prazo ? ' · prazo ' + fmtDT(m.prazo) : ''}</small>
+          <div class="meter" style="margin:10px 0 6px"><i style="width:${tot ? Math.min(100, Math.round(n / tot * 100)) : n ? 100 : 0}%"></i></div>
+          <small>${tot ? `<b>${n}</b> de ${tot} entregaram` : `<b>${n}</b> entrega${n === 1 ? '' : 's'}`}${av != null && n ? ` · ${av} avaliada${av === 1 ? '' : 's'}` : ''}</small></a>`;
+      }).join('')}</div>
+    </section>`}`);
+  $$('.feed-item, .todo-item').forEach(el => el.onclick = () => { if (el.dataset.eid) S.openEid = el.dataset.eid; go('atividade/' + el.dataset.go); });
+  const hn = $('#hNome'); if (hn) hn.onclick = () => profDialog(S.sess.user);
+  $$('#hNotif').forEach(b => b.onclick = async () => { const p = await Notification.requestPermission(); if (p === 'granted') { sysNotify('Alertas ativados', 'Você será avisado(a) a cada nova entrega.'); toast('Alertas ativados', 'success'); } paintPainel(); });
 }
 
 /* ---------- LISTA DE ATIVIDADES ---------- */
@@ -2211,6 +2341,11 @@ async function getFileBlob(e, i) {
   }
   return new Blob(parts, {type: f.tipo || 'application/octet-stream'});
 }
+// próxima entrega ainda sem avaliação (da mais antiga para a mais nova)
+function proxPend(d, eid) {
+  const fila = d.entregas.filter(e => !e._substituida && !e._locked && e.id !== eid && !['avaliado', 'ajuste'].includes(d.aval[e.id]?.status)).reverse();
+  return fila[0]?.id || null;
+}
 function openEntrega(id, eid) {
   const d = S.details[id]?.d; const e = d?.entregas.find(x => x.id === eid); if (!e) return;
   const av = d.aval[eid] || {status:'recebido'};
@@ -2236,25 +2371,30 @@ function openEntrega(id, eid) {
     <div class="field"><span class="label">Status</span><div class="seg" id="gSt">${Object.entries(STATUS).map(([k, s]) => `<button type="button" data-k="${k}" class="${(av.status || 'recebido') === k ? 'on' : ''}">${s.t}</button>`).join('')}</div></div>
     <div class="row"><div class="field"><label for="gNota">Nota</label><input class="input" id="gNota" inputmode="decimal" placeholder="Ex.: 8,5" value="${esc(av.nota != null ? String(av.nota).replace('.', ',') : '')}"></div><div></div></div>
     <div class="field" style="margin-bottom:0"><label for="gFb">Devolutiva para o aluno</label><textarea class="input" id="gFb" rows="4" placeholder="Comentários que o aluno verá ao consultar o protocolo…">${esc(av.feedback || '')}</textarea></div>`,
-    footer:`<button class="btn danger-ghost" id="eDel">${ic('trash')}<span>Excluir</span></button><span class="spacer"></span><button class="btn ghost hide-m" data-close>Fechar</button><button class="btn primary" id="gSave">${ic('check')} Salvar avaliação</button>`,
+    footer:`<button class="btn danger-ghost" id="eDel">${ic('trash')}<span>Excluir</span></button><span class="spacer"></span><button class="btn ghost hide-m" data-close>Fechar</button>${proxPend(d, eid) ? `<button class="btn" id="gNext" title="Salva e abre a próxima entrega sem avaliação">${ic('chevron')} Salvar e próxima</button>` : ''}<button class="btn primary" id="gSave">${ic('check')} Salvar avaliação</button>`,
     onMount(m) {
       let st = av.status || 'recebido';
       $$('#gSt button', m.el).forEach(b => b.onclick = () => { st = b.dataset.k; $$('#gSt button', m.el).forEach(x => x.classList.toggle('on', x === b)); });
       $$('[data-dl]', m.el).forEach(b => b.onclick = async () => { const i = +b.dataset.dl; busy(b, true); try { downloadBlob(await getFileBlob(e, i), e.arquivos[i].nome); } catch (er) { toast(friendlyError(er), 'error'); } busy(b, false); });
       $$('[data-prev]', m.el).forEach(b => b.onclick = async () => { const i = +b.dataset.prev; busy(b, true); try { previewFile(await getFileBlob(e, i), e.arquivos[i]); } catch (er) { toast(friendlyError(er), 'error'); } busy(b, false); });
       $('#gNota', m.el).oninput = () => { if (st === 'recebido') { st = 'avaliado'; $$('#gSt button', m.el).forEach(x => x.classList.toggle('on', x.dataset.k === 'avaliado')); } };
-      $('#gSave', m.el).onclick = async () => {
+      const salvarAval = async proxima => {
         const raw = $('#gNota', m.el).value.trim().replace(',', '.');
         if (raw && isNaN(+raw)) { $('#gNota', m.el).classList.add('err'); return toast('Informe uma nota numérica', 'error'); }
-        const b = $('#gSave', m.el); busy(b, true, 'Salvando…');
+        const b = $(proxima ? '#gNext' : '#gSave', m.el); busy(b, true, 'Salvando…');
         try {
           const {d: fresh} = await loadDetail(id, {force:true});
           const avs = {...fresh.aval, [eid]: {status:st, nota: raw === '' ? null : +raw, feedback:$('#gFb', m.el).value.trim(), em:new Date().toISOString()}};
           await gh('/gists/' + id, {method:'PATCH', token:tokG(id), body:{files:{'avaliacoes.json':{content:JSON.stringify(avs, null, 2)}}}});
           fresh.aval = avs; S.details[id].etag = null;
           toast('Avaliação salva — o aluno já pode consultar', 'success'); m.close(); paintDetail(id);
+          const nx = proxima && proxPend(S.details[id].d, eid); if (nx) setTimeout(() => openEntrega(id, nx), 260);
         } catch (er) { busy(b, false); toast(friendlyError(er), 'error'); }
       };
+      $('#gSave', m.el).onclick = () => salvarAval(false);
+      const gn = $('#gNext', m.el); if (gn) gn.onclick = () => salvarAval(true);
+      // Ctrl+Enter salva a avaliação
+      m.el.addEventListener('keydown', ev => { if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); salvarAval(!!$('#gNext', m.el)); } });
       $('#eDel', m.el).onclick = async () => {
         if (!await confirmDlg(`Excluir a entrega de ${e.nome}? Os arquivos serão apagados permanentemente.`, {ok:'Excluir entrega', danger:true})) return;
         try {
@@ -2325,8 +2465,8 @@ function viewConfig() {
   const notif = 'Notification' in window ? Notification.permission : 'unsupported';
   viewHTML(`
     <section class="card form-card"><h3>${ic('users')} Meu perfil</h3><p>Seus dados são gerenciados pelo administrador do sistema.</p>
-      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">${avatar(S.sess.nome, 'lg')}<div style="flex:1;min-width:180px"><b style="display:block;font-size:16px">${esc(S.sess.nome)}</b><span class="muted small">@${esc(S.sess.user)} · ${isAdmin() ? 'Administrador' : 'Professor(a)'}${u.email ? ' · ' + esc(u.email) : ''}</span></div>
-      <button class="btn" id="cPw">${ic('key')} Alterar senha</button><button class="btn danger-ghost" id="cOut">${ic('logout')} Sair</button></div>
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">${avatar(nomeExibicao(), 'lg')}<div style="flex:1;min-width:180px"><b style="display:block;font-size:16px">${esc(nomeExibicao())}</b><span class="muted small">@${esc(S.sess.user)} · ${isAdmin() ? 'Administrador' : 'Professor(a)'}${u.email ? ' · ' + esc(u.email) : ''}</span></div>
+      ${isAdmin() ? `<button class="btn" id="cNome">${ic('edit')} Editar nome</button>` : ''}<button class="btn" id="cPw">${ic('key')} Alterar senha</button><button class="btn danger-ghost" id="cOut">${ic('logout')} Sair</button></div>
     </section>
     <section class="card form-card"><h3>${ic('bell')} Tempo real e alertas</h3><p>O sistema verifica novas entregas automaticamente a cada poucos segundos.</p>
       <label class="toggle"><div><b>Notificações do sistema</b><small>${notif === 'granted' ? 'Ativadas neste dispositivo.' : notif === 'denied' ? 'Bloqueadas no navegador — libere nas permissões do site.' : notif === 'unsupported' ? 'Não suportado neste navegador.' : 'Receba alertas mesmo com a janela em segundo plano.'}</small></div>${notif === 'default' ? `<button class="btn sm primary" id="cNotif" type="button">Ativar</button>` : `<span class="badge ${notif === 'granted' ? 'success' : 'muted'}">${notif === 'granted' ? 'Ativo' : 'Indisponível'}</span>`}</label>
@@ -2340,6 +2480,7 @@ function viewConfig() {
       <div class="callout info small">${ic('check')}<div>Última sincronização do perfil: <b>${S.perfilSync ? rel(S.perfilSync) : 'aguardando'}</b>. As notificações do sistema precisam ser ativadas em cada aparelho.</div></div>
     </section>`, 'wrap narrow');
   $('#cPw').onclick = changePasswordDlg;
+  const cnm = $('#cNome'); if (cnm) cnm.onclick = () => profDialog(S.sess.user);
   $('#cOut').onclick = async () => { if (await confirmDlg('Sair da sua conta neste dispositivo?', {ok:'Sair'})) logout(); };
   const cn = $('#cNotif'); if (cn) cn.onclick = async () => { const p = await Notification.requestPermission(); if (p === 'granted') sysNotify('Notificações ativadas', 'Você será avisado(a) a cada nova entrega.'); viewConfig(); };
   $('#cSom').onchange = e => { setPref('som', e.target.checked); if (e.target.checked) chime(); };
@@ -2487,7 +2628,8 @@ function admProfs() {
           <div>${u.ativo === false ? '<span class="badge danger">Desativado</span>' : u.trocarSenha ? '<span class="badge warn">Aguardando 1º acesso</span>' : '<span class="badge success">Ativo</span>'}</div>
           <div class="u-actions">
             <button class="btn sm icon ghost" data-act="ver" data-u="${esc(k)}" title="Ver atividades">${ic('folder')}</button>
-            ${me ? '' : `<button class="btn sm icon ghost" data-act="edit" data-u="${esc(k)}" title="Editar">${ic('edit')}</button>
+            <button class="btn sm icon ghost" data-act="edit" data-u="${esc(k)}" title="Editar">${ic('edit')}</button>
+            ${me ? '' : `
             <button class="btn sm icon ghost" data-act="reset" data-u="${esc(k)}" title="Redefinir senha">${ic('key')}</button>
             <button class="btn sm icon ghost" data-act="toggle" data-u="${esc(k)}" title="${u.ativo === false ? 'Reativar' : 'Desativar'}">${ic(u.ativo === false ? 'unlock' : 'lock')}</button>
             <button class="btn sm icon ghost" data-act="del" data-u="${esc(k)}" title="Excluir" style="color:var(--danger)">${ic('trash')}</button>`}
@@ -2535,6 +2677,7 @@ function profDialog(editKey) {
       m.$('#nOk').onclick = async () => {
         const nome = m.$('#nNome').value.trim(), user = norm(m.$('#nUser').value), email = m.$('#nEmail').value.trim(), papel = m.$('#nPapel').value, conta = m.$('#nConta').value, insts = $$('#nInsts input:checked', m.el).map(x => x.value);
         if (nome.length < 3) return toast('Informe o nome completo', 'error');
+        if (nome.includes('@')) { m.$('#nNome').classList.add('err'); return toast('Informe o nome da pessoa, não o e-mail (o e-mail tem campo próprio).', 'error', 5000); }
         if (!insts.length) return toast('Marque pelo menos uma instituição', 'error');
         if (!u && !validUser(user)) return toast('Usuário: 3 a 30 caracteres (letras minúsculas, números, . - _)', 'error', 5000);
         if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return toast('E-mail inválido', 'error');
@@ -2545,13 +2688,14 @@ function profDialog(editKey) {
               const x = c.usuarios[editKey]; x.nome = nome; x.email = email; registrar(c, `Editou @${editKey}`);
               const val = insts.filter(k => instMap(c)[k]);
               if (val.length) { x.insts = val.includes(x.inst) ? [x.inst, ...val.filter(k => k !== x.inst)] : val; x.inst = x.insts[0]; }
-              if (x.papel !== papel) {
+              if (x.papel !== papel && editKey !== S.sess.user) {
                 x.papel = papel;
                 if (papel === 'admin') { const keep = x.cofres; x.cofres = {}; for (const cid of Object.keys(c.contas)) x.cofres[cid] = keep[cid] || {versao:c.contas[cid].versao, box: await seal(x.pub, tokOf(cid))}; }
                 else x.cofres = {[x.conta]: x.cofres[x.conta]};
               }
             });
-            m.close(); toast('Usuário atualizado', 'success'); admProfs();
+            m.close(); toast('Usuário atualizado', 'success');
+            if (editKey === S.sess.user) { S.sess.nome = nome; sessStore.set(S.sess); applySession(S.sess); $('#shell')?.remove(); route(); } else admProfs();
           } else {
             const pw = genPw();
             await saveConfig(async c => { if (c.usuarios[user]) throw new Error('Já existe um usuário com esse nome de acesso.'); c.usuarios[user] = await newUserRecord(c, {user, nome, email, papel, conta, inst: insts}, pw); registrar(c, `Cadastrou @${user} (${nome})`); });
