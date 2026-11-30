@@ -499,7 +499,7 @@ select.input{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xml
    ========================================================= */
 const APP_SOURCE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 const APP = 'EntregaAcadêmica';
-const APP_VERSION = '5.3';           // versão deste arquivo
+const APP_VERSION = '5.4';           // versão deste arquivo
 const SHORT_LINK_MIN = '5.1';        // versão publicada mínima que entende links curtos (#/e/…)
 const verNum = v => String(v || '0').split('.').map(Number).reduce((a, n, i) => a + n / Math.pow(1000, i), 0);
 const TAG = '[EA]';
@@ -678,7 +678,7 @@ function parseActivityGist(g) {
   const groups = {};
   [...entregas].reverse().forEach(e => { const k = norm(e.matricula) || norm(e.nome); (groups[k] = groups[k] || []).push(e); });
   Object.values(groups).forEach(arr => arr.forEach((e, i) => { e._reenvio = i > 0; e._substituida = i < arr.length - 1; }));
-  return {id:g.id, atv, aval, entregas, updated:g.updated_at, created:g.created_at, owner:g.owner?.login};
+  return {id:g.id, atv, aval, entregas, truncated:!!g.truncated, updated:g.updated_at, created:g.created_at, owner:g.owner?.login};
 }
 function atvStatus(a) {
   if (!a || !a.titulo) return {k:'muted', t:'Carregando…', i:'clock'};
@@ -896,7 +896,7 @@ function ensureShell() {
   $('#app').innerHTML = `
   <div id="shell" class="shell">
     <aside class="sidebar">
-      <div class="brand">${LOGO}<div><b>${APP}</b><small>Trabalhos em tempo real</small></div></div>
+      <div class="brand">${LOGO}<div><b>${APP}</b><small>${esc(isAdmin() && multiInst() ? 'Gestão de ' + Object.keys(instMap()).length + ' instituições' : instsOf(S.conf?.usuarios?.[S.sess.user]).map(instNome).join(' · ') || 'Trabalhos em tempo real')}</small></div></div>
       <a class="btn primary block side-new" href="#/nova">${ic('plus')} Nova atividade</a>
       <nav class="side-nav">
         <a data-nav="painel" href="#/painel">${ic('home')}<span>Painel</span></a>
@@ -1030,6 +1030,43 @@ const tokG = id => tokOf(itemOf(id)?.conta || S.cfg.conta);
 const isMine = it => !!it && (it.owner === S.sess?.user || (!it.owner && isAdmin()));
 const mine = () => S.list.filter(isMine);
 const profName = u => S.conf?.usuarios?.[u]?.nome || u || 'Administrador';
+/* ---------- instituições: um mesmo sistema atende várias ---------- */
+// conf.instituicoes = {id: {nome, criadoEm}}; usuario.inst = id. Instalações antigas têm uma só (derivada de conf.instituicao).
+const INST_PADRAO = 'principal';
+function instMap(conf = S.conf) {
+  if (conf?.instituicoes && Object.keys(conf.instituicoes).length) return conf.instituicoes;
+  return {[INST_PADRAO]: {nome: conf?.instituicao || 'Instituição principal'}};
+}
+const instIdOf = (u, conf = S.conf) => { const m = instMap(conf); return u?.inst && m[u.inst] ? u.inst : Object.keys(m)[0]; };
+const instNome = id => instMap()[id]?.nome || '';
+const userInst = user => instIdOf(S.conf?.usuarios?.[user]);
+// um professor pode lecionar em várias instituições: usuario.insts = [ids]; a primeira (ou usuario.inst) é a principal
+function instsOf(u, conf = S.conf) {
+  const m = instMap(conf), lista = (Array.isArray(u?.insts) ? u.insts : []).filter(k => m[k]);
+  const pri = instIdOf(u, conf);
+  return lista.length ? (lista.includes(pri) ? [pri, ...lista.filter(k => k !== pri)] : lista) : [pri];
+}
+const userInsts = user => instsOf(S.conf?.usuarios?.[user]);
+const instsNomes = u => instsOf(u).map(instNome).join(' · ');
+const multiInst = () => Object.keys(instMap()).length > 1;
+const instOpts = (sel, ids) => Object.entries(instMap()).filter(([k]) => !ids || ids.includes(k)).sort((a, b) => a[1].nome.localeCompare(b[1].nome)).map(([k, i]) => `<option value="${esc(k)}" ${sel === k ? 'selected' : ''}>${esc(i.nome)}</option>`).join('');
+function itemInst(it) {
+  // a instituição escolhida na atividade vale primeiro; sem ela, a principal do professor
+  const mi = S.meta[it?.id]?.instituicaoId; if (mi && instMap()[mi]) return mi;
+  if (it?.owner && S.conf?.usuarios?.[it.owner]) return userInst(it.owner);
+  return it?.owner ? null : Object.keys(instMap())[0];   // sem dono = atividade antiga do administrador
+}
+// administradores gravam a estrutura de instituições na primeira vez que entram nesta versão
+async function ensureInstituicoes() {
+  if (!isAdmin() || !S.conf) return;
+  const c0 = S.conf;
+  if (c0.instituicoes && Object.keys(c0.instituicoes).length && Object.values(c0.usuarios || {}).every(u => u.inst && c0.instituicoes[u.inst])) return;
+  await saveConfig(c => {
+    if (!c.instituicoes || !Object.keys(c.instituicoes).length) c.instituicoes = {[INST_PADRAO]: {nome: c.instituicao || 'Instituição principal', criadoEm: c.criadoEm || new Date().toISOString()}};
+    const first = Object.keys(c.instituicoes)[0];
+    Object.values(c.usuarios || {}).forEach(u => { if (!u.inst || !c.instituicoes[u.inst]) u.inst = first; });
+  });
+}
 function clearLocalData() {
   ['list', 'meta', 'seen', 'unreadBy', 'conf', 'purged'].forEach(k => store.del(k));
   Object.assign(S, {perfil:null, perfilEtag:null, perfilSync:0, list:[], meta:{}, seen:{}, unreadBy:{}, details:{}, sync:{}, conf:null, cfg:null, sess:null, mustChange:null, ownerFilter:'__me'});
@@ -1079,6 +1116,8 @@ async function watchConfig() {
   if (u.papel !== S.sess.papel) return logout('Seu perfil de acesso foi alterado. Entre novamente.');
   if (u.sessaoRev && u.sessaoRev > S.sess.desde) return logout('Sua senha foi redefinida pelo administrador. Entre com a nova senha.');
   for (const [cid, c] of Object.entries(S.sess.contas)) if (!u.cofres?.[cid] || u.cofres[cid].versao !== c.versao) return logout('As credenciais de acesso foram renovadas pelo administrador. Entre novamente.');
+  // conta de armazenamento adicionada depois do login: sem ela, atividades e entregas dessa conta não aparecem (contagem zerada)
+  if (Object.keys(u.cofres || {}).some(cid => !S.sess.contas[cid])) return logout('Uma nova conta de armazenamento foi liberada para o seu acesso. Entre novamente para ver todas as atividades e entregas.');
   checkStale();
   if (u.nome !== S.sess.nome) { S.sess.nome = u.nome; sessStore.set(S.sess); applySession(S.sess); $('#shell')?.remove(); route(); }
 }
@@ -1095,7 +1134,7 @@ async function doLogin(user, pw, keep) {
   const sess = {user, nome:u.nome, papel:u.papel, conta:u.conta, contas, keep, trocar, desde:Date.now()};
   clearLocalData(); sessStore.set(sess); S.conf = conf; store.set('conf', conf); applySession(sess);
   S.mustChange = trocar ? k.raw : null;
-  S.perfil = null; S.perfilEtag = null; loadPerfil().catch(() => {}); ensureLinkKeys().catch(() => {}).then(() => autoUpdatePublished());
+  S.perfil = null; S.perfilEtag = null; loadPerfil().catch(() => {}); ensureLinkKeys().catch(() => {}).then(() => ensureInstituicoes()).catch(() => {}).then(() => autoUpdatePublished());
   return sess;
 }
 async function setOwnPassword(raw, newPw) {
@@ -1106,13 +1145,15 @@ async function setOwnPassword(raw, newPw) {
   S.perfilEtag = null;
   S.sess.trocar = false; sessStore.set(S.sess); S.mustChange = null;
 }
-async function newUserRecord(conf, {user, nome, email, papel, conta}, pw, trocar = true) {
+async function newUserRecord(conf, {user, nome, email, papel, conta, inst}, pw, trocar = true) {
   const keys = await makeKeys(pw);
   const cids = papel === 'admin' ? Object.keys(conf.contas) : [conta];
   const cofres = {};
   for (const cid of cids) cofres[cid] = {versao:conf.contas[cid].versao, box: await seal(keys.pub, tokOf(cid))};
   const pg = (await gh('/gists', {method:'POST', token:tokOf(conta), body:{description:`[EA-perfil:${user}]`, public:false, files:{'perfil.json':{content:JSON.stringify({usuario:user, chave:null})}}}})).data;
-  return {nome, email, papel, conta, ativo:true, pub:keys.pub, chave:keys.chave, cofres, perfil:pg.id, perfilOwner:pg.owner.login, trocarSenha:trocar, criadoEm:new Date().toISOString()};
+  const lista = (Array.isArray(inst) ? inst : [inst]).filter(k => k && instMap(conf)[k]);
+  if (!lista.length) lista.push(instIdOf(null, conf));
+  return {nome, email, papel, conta, inst: lista[0], insts: lista, ativo:true, pub:keys.pub, chave:keys.chave, cofres, perfil:pg.id, perfilOwner:pg.owner.login, trocarSenha:trocar, criadoEm:new Date().toISOString()};
 }
 function sourceWithBoot(boot) {
   return APP_SOURCE.replace(/(<script id="ea-boot" type="application\/json">)[^<]*(<\/script>)/, (_, a, b) => a + JSON.stringify(boot).replace(/</g, '\\u003c') + b);
@@ -1226,41 +1267,64 @@ function listItem(g, cid) {
   if (m) { owner = m[1]; rest = m[2]; } else if (d.startsWith(TAG + ' ')) { owner = null; rest = d.slice(TAG.length + 1); } else return null;
   if (!g.files || !g.files['atividade.json']) return null;
   const i = rest.indexOf(' ¦ '), mt = S.meta[g.id];
+  // o dono gravado dentro da atividade (professorUser) prevalece sobre a descrição do Gist
+  if (mt?.dono && mt.dono !== owner) owner = mt.dono;
   return {id:g.id, conta:cid, owner, titulo: mt?.titulo || (i > 0 ? rest.slice(0, i) : rest), turma: mt?.turma ?? (i > 0 ? rest.slice(i + 3) : ''),
-    entregas:Object.keys(g.files).filter(n => n.startsWith('entrega_')), updated:g.updated_at, created:g.created_at};
+    entregas:Object.keys(g.files).filter(n => n.startsWith('entrega_')), trunc:!!g.truncated, updated:g.updated_at, created:g.created_at};
 }
 const canSee = it => isAdmin() || it.owner === S.sess.user;
+// a API do GitHub lista no máximo 3.000 gists por conta (30 páginas de 100)
+const MAX_LIST_PAGES = 30;
 async function fullSync(cid) {
-  const t0 = Date.now(), items = [];
-  for (let page = 1; page <= 60; page++) {
-    const r = await gh(`/gists?per_page=100&page=${page}`, {token:tokOf(cid)});
+  const t0 = Date.now(), items = []; let capped = false;
+  for (let page = 1; ; page++) {
+    if (page > MAX_LIST_PAGES) { capped = true; break; }
+    let r;
+    try { r = await gh(`/gists?per_page=100&page=${page}`, {token:tokOf(cid)}); }
+    catch (e) { if (e.status === 422 && page > 1) { capped = true; break; } throw e; }
     r.data.forEach(g => { const it = listItem(g, cid); if (it) items.push(it); });
     if (r.data.length < 100) break;
   }
-  S.sync[cid] = {full:t0, since:new Date(t0 - 300000).toISOString(), etag:null};
-  return items;
+  S.sync[cid] = {full:t0, since:new Date(t0 - 300000).toISOString(), etag:null, capped, err:null};
+  return {items, capped};
+}
+async function incSync(cid, st) {
+  const got = []; let etag = null;
+  for (let page = 1; page <= 10; page++) {
+    const r = await gh(`/gists?per_page=100&page=${page}&since=${encodeURIComponent(st.since)}`, {token:tokOf(cid), etag: page === 1 ? st.etag : null});
+    if (r.notModified) return null;
+    if (page === 1) etag = r.etag;
+    got.push(...r.data);
+    if (r.data.length < 100) break;
+  }
+  st.etag = etag; st.err = null;
+  return got.map(g => listItem(g, cid)).filter(Boolean);
 }
 async function syncList(force) {
   const cids = isAdmin() ? Object.keys(S.sess.contas) : [S.sess.conta];
-  const map = Object.fromEntries(S.list.map(i => [i.id, i])); const novas = []; let changed = false;
+  const map = Object.fromEntries(S.list.map(i => [i.id, i])); const novas = [], erros = []; let changed = false;
   for (const cid of cids) {
-    let st = S.sync[cid], items, full = false;
-    if (force === 'full' || !st || Date.now() - st.full > 1200000) { items = await fullSync(cid); full = true; }
-    else {
-      if (force || Date.now() - new Date(st.since).getTime() > 900000) { st.since = new Date(Date.now() - 300000).toISOString(); st.etag = null; }
-      const r = await gh(`/gists?per_page=100&since=${encodeURIComponent(st.since)}`, {token:tokOf(cid), etag:st.etag});
-      if (r.notModified) continue;
-      st.etag = r.etag; items = r.data.map(g => listItem(g, cid)).filter(Boolean);
-    }
-    changed = true;
-    if (full) Object.keys(map).forEach(k => { if (map[k].conta === cid) delete map[k]; });
-    items.filter(canSee).forEach(it => {
-      const prev = S.seen[it.id];
-      if (prev && isMine(it)) it.entregas.forEach(n => { if (!prev.includes(n)) novas.push({id:it.id, titulo:it.titulo, file:n}); });
-      S.seen[it.id] = it.entregas; map[it.id] = it;
-    });
+    // uma conta com problema (token revogado, limite atingido) não pode impedir a leitura das demais
+    try {
+      let st = S.sync[cid], items, full = false, capped = false;
+      if (force === 'full' || !st?.full || Date.now() - st.full > 1200000) { ({items, capped} = await fullSync(cid)); full = true; }
+      else {
+        if (force || Date.now() - new Date(st.since).getTime() > 900000) { st.since = new Date(Date.now() - 300000).toISOString(); st.etag = null; }
+        items = await incSync(cid, st);
+        if (!items) continue;
+      }
+      changed = true;
+      // com a listagem completa, some da lista o que não existe mais; se a conta passou do limite da API, mantém o que já se conhecia
+      if (full && !capped) Object.keys(map).forEach(k => { if (map[k].conta === cid) delete map[k]; });
+      items.filter(canSee).forEach(it => {
+        const prev = S.seen[it.id];
+        if (prev && isMine(it)) it.entregas.forEach(n => { if (!prev.includes(n)) novas.push({id:it.id, titulo:it.titulo, file:n}); });
+        S.seen[it.id] = it.entregas; map[it.id] = it;
+      });
+    } catch (e) { S.sync[cid] = {...(S.sync[cid] || {}), err:friendlyError(e), errAt:Date.now()}; erros.push(e); }
   }
-  S.lastSync = Date.now(); setLive(true);
+  if (erros.length && erros.length === cids.length) throw erros[0];
+  S.lastSync = Date.now(); setLive(!erros.length);
   if (!changed) return false;
   S.list = Object.values(map); store.set('list', S.list); store.set('seen', S.seen);
   if (novas.length) onNew(novas);
@@ -1279,14 +1343,32 @@ function onNew(novas) {
   const cur = S.currentDetail;
   if (cur && novas.some(n => n.id === cur)) { if (S.details[cur]) S.details[cur].etag = null; refreshDetail(cur, true).catch(() => {}); }
 }
-const metaOf = d => ({titulo:d.atv.titulo, turma:d.atv.turma, prazo:d.atv.prazo, aberta:d.atv.aberta, aceitarAtrasados:d.atv.aceitarAtrasados});
+const metaOf = d => ({titulo:d.atv.titulo, turma:d.atv.turma, prazo:d.atv.prazo, aberta:d.atv.aberta, aceitarAtrasados:d.atv.aceitarAtrasados, dono:d.atv.professorUser || null, instituicaoId:d.atv.instituicaoId || null});
+const OWNER_RE = /^\[EA(?::[a-z0-9._-]+)?\] /;
+// o Gist completo é a fonte oficial: atualiza contagem, título e dono do item da lista
+function syncItemFromDetail(id, d, g) {
+  const it = itemOf(id); if (!it) return;
+  it.entregas = Object.keys(g.files || {}).filter(n => n.startsWith('entrega_'));
+  it.trunc = !!g.truncated; it.updated = g.updated_at;
+  if (d.atv.titulo) it.titulo = d.atv.titulo;
+  if (d.atv.turma != null) it.turma = d.atv.turma;
+  if (d.atv.professorUser) it.owner = d.atv.professorUser;
+  store.set('list', S.list);
+  // corrige descrições gravadas com o dono errado (edição feita por outro usuário em versões anteriores)
+  const desc = g.description || '', dono = d.atv.professorUser;
+  if (dono && isAdmin() && OWNER_RE.test(desc) && !desc.startsWith(`[EA:${dono}] `))
+    gh('/gists/' + id, {method:'PATCH', token:tokG(id), body:{description:desc.replace(OWNER_RE, `[EA:${dono}] `)}}).catch(() => {});
+}
 async function loadDetail(id, {force} = {}) {
   const c = S.details[id];
-  const r = await gh('/gists/' + id, {token:tokG(id), etag: force || !c ? null : c.etag});
+  let r;
+  try { r = await gh('/gists/' + id, {token:tokG(id), etag: force || !c ? null : c.etag}); }
+  catch (e) { if (e.status === 404) { S.list = S.list.filter(x => x.id !== id); delete S.details[id]; store.set('list', S.list); } throw e; }
   if (r.notModified) return {changed:false, d:c.d};
   const d = parseActivityGist(r.data);
   S.details[id] = {d, etag:r.etag};
   S.meta[id] = metaOf(d); store.set('meta', S.meta);
+  syncItemFromDetail(id, d, r.data);
   return {changed:true, d, prev:c?.d};
 }
 async function refreshDetail(id, silent) {
@@ -1470,7 +1552,7 @@ function viewInstall() {
       <div class="field"><label for="iTok">Token do GitHub (conta principal) <span class="req">*</span></label><input class="input" id="iTok" type="password" required spellcheck="false" value="${esc(legacy?.token || '')}" placeholder="ghp_…"><span class="hint"><a href="https://github.com/settings/tokens/new?scopes=gist&description=EntregaAcademica" target="_blank" rel="noopener">Gerar token clássico</a> com <b>somente</b> a permissão <code>gist</code>, numa conta exclusiva da instituição.</span></div>
       ${legacy ? `<div class="callout info small" style="margin-bottom:16px">${ic('check')}<div>Encontramos a configuração da versão anterior. As atividades já criadas serão mantidas e ficarão com você.</div></div>` : ''}
       <button class="btn primary lg block" id="iBtn" type="submit">${ic('shield')} Instalar e publicar</button>
-      <p class="small muted" style="margin-top:14px;text-align:center">Instale apenas uma vez por instituição.</p>
+      <p class="small muted" style="margin-top:14px;text-align:center">Instale apenas uma vez. Depois cadastre outras instituições em Administração → Instituições.</p>
     </form></div>`);
   bindEyes();
   $('#iNome').oninput = () => { if (!$('#iUser').dataset.touched) $('#iUser').value = suggestUser($('#iNome').value); };
@@ -1489,9 +1571,9 @@ function viewInstall() {
       const login = r.data.login;
       busy(btn, true, 'Criando chaves de segurança…');
       const now = new Date().toISOString();
-      const conf = {v:2, instituicao:inst, criadoEm:now, contas:{[login]:{login, versao:1, principal:true, idx:0, lk:linkKey(token), criadoEm:now}}, usuarios:{}};
+      const conf = {v:2, instituicao:inst, criadoEm:now, instituicoes:{[INST_PADRAO]:{nome:inst, criadoEm:now}}, contas:{[login]:{login, versao:1, principal:true, idx:0, lk:linkKey(token), criadoEm:now}}, usuarios:{}};
       S.sess = {contas:{[login]:{token, login, versao:1}}}; S.cfg = {token};
-      conf.usuarios[user] = await newUserRecord(conf, {user, nome, email:'', papel:'admin', conta:login}, pw, false);
+      conf.usuarios[user] = await newUserRecord(conf, {user, nome, email:'', papel:'admin', conta:login, inst:INST_PADRAO}, pw, false);
       busy(btn, true, 'Salvando configuração…');
       const cg = (await gh('/gists', {method:'POST', token, body:{description:`[EA-config] ${inst}`, public:false, files:{'config.json':{content:JSON.stringify(conf, null, 1)}}}})).data;
       BOOT = {cfg:cg.id, owner:login, inst}; store.set('boot', BOOT);
@@ -1642,7 +1724,8 @@ function paintAtividades() {
   if (!location.hash.startsWith('#/atividades')) return;
   const q = norm(S.filter);
   const of = S.ownerFilter || '__me';
-  const base = !isAdmin() ? S.list : of === '__all' ? S.list : of === '__me' ? mine() : S.list.filter(i => i.owner === of);
+  const minhasInsts = !isAdmin() ? userInsts(S.sess.user) : [];
+  const base = !isAdmin() ? (of.startsWith('inst:') ? S.list.filter(i => itemInst(i) === of.slice(5)) : S.list) : of === '__all' ? S.list : of === '__me' ? mine() : of.startsWith('inst:') ? S.list.filter(i => itemInst(i) === of.slice(5)) : S.list.filter(i => i.owner === of);
   const list = [...base].sort((a, b) => new Date(b.created) - new Date(a.created)).filter(it => {
     const m = S.meta[it.id];
     if (q && !norm(it.titulo + ' ' + it.turma).includes(q)) return false;
@@ -1654,7 +1737,7 @@ function paintAtividades() {
   viewHTML(`
     <div class="toolbar">
       <div class="search">${ic('search')}<input class="input" id="atvSearch" placeholder="Buscar por título ou turma…" value="${esc(S.filter)}"></div>
-      ${isAdmin() ? `<select class="input" id="ownSel" style="width:auto;min-width:200px"><option value="__me" ${of === '__me' ? 'selected' : ''}>Minhas atividades</option><option value="__all" ${of === '__all' ? 'selected' : ''}>Todos os professores</option>${Object.entries(S.conf?.usuarios || {}).filter(([k]) => k !== S.sess.user).sort((a, b) => a[1].nome.localeCompare(b[1].nome)).map(([k, u]) => `<option value="${esc(k)}" ${of === k ? 'selected' : ''}>${esc(u.nome)}</option>`).join('')}${[...new Set(S.list.map(i => i.owner).filter(o => o && !S.conf?.usuarios?.[o]))].map(o => `<option value="${esc(o)}" ${of === o ? 'selected' : ''}>${esc(o)} (removido)</option>`).join('')}</select>` : ''}
+      ${isAdmin() ? `<select class="input" id="ownSel" style="width:auto;min-width:200px"><option value="__me" ${of === '__me' ? 'selected' : ''}>Minhas atividades</option><option value="__all" ${of === '__all' ? 'selected' : ''}>Todos os professores</option>${multiInst() ? `<optgroup label="Por instituição">${Object.entries(instMap()).sort((a, b) => a[1].nome.localeCompare(b[1].nome)).map(([k, i]) => `<option value="inst:${esc(k)}" ${of === 'inst:' + k ? 'selected' : ''}>${esc(i.nome)}</option>`).join('')}</optgroup><optgroup label="Por professor">` : ''}${Object.entries(S.conf?.usuarios || {}).filter(([k]) => k !== S.sess.user).sort((a, b) => a[1].nome.localeCompare(b[1].nome)).map(([k, u]) => `<option value="${esc(k)}" ${of === k ? 'selected' : ''}>${esc(u.nome)}</option>`).join('')}${[...new Set(S.list.map(i => i.owner).filter(o => o && !S.conf?.usuarios?.[o]))].map(o => `<option value="${esc(o)}" ${of === o ? 'selected' : ''}>${esc(o)} (removido)</option>`).join('')}${multiInst() ? '</optgroup>' : ''}</select>` : minhasInsts.length > 1 ? `<select class="input" id="ownSel" style="width:auto;min-width:200px"><option value="__me">Todas as minhas instituições</option>${minhasInsts.map(k => `<option value="inst:${esc(k)}" ${of === 'inst:' + k ? 'selected' : ''}>${esc(instNome(k))}</option>`).join('')}</select>` : ''}
       <div class="seg" id="atvSeg">${['todas', 'abertas', 'encerradas'].map(k => `<button data-k="${k}" class="${S.atvFilter === k ? 'on' : ''}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>
       <a class="btn primary hide-m" href="#/nova">${ic('plus')} Nova atividade</a>
     </div>
@@ -1662,7 +1745,7 @@ function paintAtividades() {
       const m = S.meta[it.id], st = atvStatus(m || {}), un = unreadOf(it.id);
       return `<a class="card atv-card" href="#/atividade/${it.id}">
         <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div style="min-width:0"><div class="eyebrow">${esc(it.turma || 'Sem turma')}</div><h3>${esc(it.titulo)}</h3></div>${un ? `<span class="new-pill">+${un} nova${un > 1 ? 's' : ''}</span>` : ''}</div>
-        <div class="meta">${!isMine(it) ? `<span>${ic('users')}${esc(profName(it.owner))}</span>` : ''}<span>${ic('calendar')}${m?.prazo ? fmtDT(m.prazo) : 'Sem prazo'}</span><span>${ic('clock')}Criada ${rel(it.created)}</span></div>
+        <div class="meta">${!isMine(it) ? `<span>${ic('users')}${esc(profName(it.owner))}</span>` : ''}${((isAdmin() && multiInst()) || minhasInsts.length > 1) && itemInst(it) ? `<span>${ic('cap')}${esc(instNome(itemInst(it)))}</span>` : ''}<span>${ic('calendar')}${m?.prazo ? fmtDT(m.prazo) : 'Sem prazo'}</span><span>${ic('clock')}Criada ${rel(it.created)}</span></div>
         <div class="foot"><div class="big-count">${it.entregas.length}<small>entrega${it.entregas.length === 1 ? '' : 's'}</small></div><span class="badge ${st.k}">${ic(st.i)}${st.t}</span></div>
       </a>`; }).join('')}</div>` :
     `<div class="card"><div class="empty"><div class="empty-ic">${ic(S.list.length ? 'search' : 'folder')}</div><h3>${S.list.length ? 'Nada encontrado' : 'Nenhuma atividade ainda'}</h3><p>${S.list.length ? 'Tente outro termo ou filtro.' : 'Crie uma atividade para gerar o link de entrega da turma.'}</p>${S.list.length ? '' : `<a class="btn primary" href="#/nova">${ic('plus')} Nova atividade</a>`}</div></div>`}`);
@@ -1681,9 +1764,16 @@ async function viewForm(editId) {
     viewHTML('<div class="card card-pad"><div class="skel" style="height:300px"></div></div>', 'wrap narrow');
     try { const {d} = await loadDetail(editId); a = {...a, ...d.atv}; } catch (e) { toast(friendlyError(e), 'error'); return go('atividades'); }
   }
+  // instituições do professor dono da atividade; a lista só aparece se ele lecionar em mais de uma
+  const donoF = editId ? (a.professorUser || itemOf(editId)?.owner || null) : S.cfg.user;
+  const instsF = donoF && S.conf?.usuarios?.[donoF] ? [...userInsts(donoF)] : [Object.keys(instMap())[0]];
+  if (editId && a.instituicaoId && instMap()[a.instituicaoId] && !instsF.includes(a.instituicaoId)) instsF.push(a.instituicaoId);
+  const ultima = store.get('lastInst:' + (donoF || ''), null);
+  const instSel = editId && instsF.includes(a.instituicaoId) ? a.instituicaoId : instsF.includes(ultima) ? ultima : instsF[0];
   const tg = (id, on, t, s) => `<label class="toggle"><div><b>${t}</b><small>${s}</small></div><span class="switch"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}><span></span></span></label>`;
   viewHTML(`<form id="atvForm" autocomplete="off">
     <section class="card form-card"><h3>${ic('cap')} Informações da atividade</h3><p>O que os alunos verão ao abrir o link.</p>
+      ${instsF.length > 1 ? `<div class="field"><label for="fInst">Instituição <span class="req">*</span></label><select class="input" id="fInst" required><option value="" ${instSel ? '' : 'selected'} disabled>Selecione a instituição</option>${instOpts(instSel, instsF)}</select><span class="hint">Você leciona em mais de uma instituição. Os alunos verão o nome da escolhida na página de envio.</span></div>` : ''}
       <div class="field"><label for="fTitulo">Título <span class="req">*</span></label><input class="input" id="fTitulo" required maxlength="120" placeholder="Ex.: Resenha crítica — Capítulo 3" value="${esc(a.titulo || '')}"></div>
       <div class="row"><div class="field"><label for="fTurma">Disciplina / Turma</label><input class="input" id="fTurma" maxlength="80" placeholder="Ex.: Sociologia · 2º ano B" value="${esc(a.turma || '')}"></div>
       <div class="field"><label for="fPrazo">Prazo de entrega</label><input class="input" id="fPrazo" type="datetime-local" value="${toLocalInput(a.prazo)}"><span class="hint">Deixe vazio para não ter prazo. Os arquivos ficam disponíveis por ${RETENCAO_DIAS} dias após o prazo.</span></div></div>
@@ -1718,12 +1808,20 @@ async function viewForm(editId) {
     e.preventDefault();
     const titulo = $('#fTitulo').value.trim(); if (!titulo) { $('#fTitulo').classList.add('err'); return $('#fTitulo').focus(); }
     const prazoV = $('#fPrazo').value;
+    // ao editar, a atividade continua do professor que a criou (antes, a edição por outro usuário trocava o dono e zerava a contagem dele)
+    const dono = editId ? (a.professorUser || (itemOf(editId) ? itemOf(editId).owner : S.cfg.user) || null) : S.cfg.user;
+    const fi = $('#fInst');
+    if (fi && !instsF.includes(fi.value)) { fi.classList.add('err'); fi.focus(); return toast('Selecione a instituição da atividade', 'error'); }
+    const instId = fi ? fi.value : instsF[0];
+    if (fi && !editId) store.set('lastInst:' + (donoF || ''), instId);
     const atv = {v:1, titulo, turma:$('#fTurma').value.trim(), descricao:$('#fDesc').value.trim(), prazo: prazoV ? new Date(prazoV).toISOString() : null,
       modo, formatos:[...fmts], maxMB:+$('#fMax').value, maxArquivos:+$('#fQtd').value,
       exigirMatricula:$('#fMat').checked, exigirEmail:$('#fEmail').checked, permitirReenvio:$('#fReenvio').checked, aceitarAtrasados:$('#fAtraso').checked, aberta:$('#fAberta').checked,
-      professor: editId ? (a.professor || S.cfg.name) : S.cfg.name, professorUser: editId ? (a.professorUser ?? itemOf(editId)?.owner ?? null) : S.cfg.user, criadoEm:a.criadoEm || new Date().toISOString(), atualizadoEm:new Date().toISOString()};
+      professor: editId ? (a.professor || S.cfg.name) : S.cfg.name, professorUser: editId ? (a.professorUser ?? itemOf(editId)?.owner ?? null) : S.cfg.user,
+      instituicaoId:instId, instituicao:instNome(instId),
+      criadoEm:a.criadoEm || new Date().toISOString(), atualizadoEm:new Date().toISOString()};
     const btn = $('#fSave'); busy(btn, true, editId ? 'Salvando…' : 'Criando…');
-    const ownerTag = editId ? (itemOf(editId)?.owner ? `[EA:${itemOf(editId).owner}]` : (itemOf(editId) ? TAG : `[EA:${S.cfg.user}]`)) : `[EA:${S.cfg.user}]`;
+    const ownerTag = dono ? `[EA:${dono}]` : TAG;
     const description = `${ownerTag} ${atv.titulo}${atv.turma ? ' ¦ ' + atv.turma : ''}`;
     try {
       let id = editId;
@@ -1777,7 +1875,7 @@ function paintDetail(id) {
     <section class="card hero">
       <div class="hero-top">
         <div style="min-width:0;flex:1"><div class="eyebrow">${esc(a.turma || 'Atividade')}</div><h2>${esc(a.titulo)}</h2>
-          <div class="hero-meta"><span class="badge ${st.k}">${ic(st.i)}${st.t}</span><span>${ic('calendar')}${a.prazo ? 'Prazo: ' + fmtDTlong(a.prazo) : 'Sem prazo definido'}</span>${!isMine(itemOf(id)) ? `<span>${ic('users')}${esc(a.professor || profName(itemOf(id)?.owner))}</span>` : ''}<span>${ic('upload')}${a.modo === 'link' ? 'Entrega por link' : a.modo === 'ambos' ? 'Arquivo ou link' : 'Entrega de arquivo'}</span></div>
+          <div class="hero-meta"><span class="badge ${st.k}">${ic(st.i)}${st.t}</span>${a.instituicao && multiInst() ? `<span>${ic('cap')}${esc(instNome(a.instituicaoId) || a.instituicao)}</span>` : ''}<span>${ic('calendar')}${a.prazo ? 'Prazo: ' + fmtDTlong(a.prazo) : 'Sem prazo definido'}</span>${!isMine(itemOf(id)) ? `<span>${ic('users')}${esc(a.professor || profName(itemOf(id)?.owner))}</span>` : ''}<span>${ic('upload')}${a.modo === 'link' ? 'Entrega por link' : a.modo === 'ambos' ? 'Arquivo ou link' : 'Entrega de arquivo'}</span></div>
         </div>
         <div class="hero-actions">
           <button class="btn" id="dToggle">${ic(a.aberta === false ? 'unlock' : 'lock')} ${a.aberta === false ? 'Reabrir' : 'Encerrar'}</button>
@@ -1788,6 +1886,7 @@ function paintDetail(id) {
         </div>
       </div>
       ${a.descricao ? `<div class="desc">${esc(a.descricao)}</div>` : ''}
+      ${d.truncated ? `<div class="callout danger" style="margin-top:16px">${ic('alert')}<div><b>Esta atividade passou de 300 arquivos.</b> O GitHub só devolve os 300 primeiros, então entregas mais recentes podem não aparecer aqui. Encerre esta atividade e crie uma nova para continuar recebendo.</div></div>` : ''}
       ${retNotice(d)}
       ${shareBox(id, a)}
     </section>
@@ -2009,17 +2108,29 @@ function changePasswordDlg() {
 }
 
 /* ---------- ADMINISTRAÇÃO ---------- */
-const ADM_TABS = [['geral', 'Visão geral', 'home'], ['professores', 'Professores', 'users'], ['contas', 'Armazenamento', 'inbox'], ['sistema', 'Sistema', 'globe']];
+const ADM_TABS = [['geral', 'Visão geral', 'home'], ['instituicoes', 'Instituições', 'cap'], ['professores', 'Professores', 'users'], ['contas', 'Armazenamento', 'inbox'], ['sistema', 'Sistema', 'globe']];
 async function viewAdmin(tab) {
   if (!ADM_TABS.some(t => t[0] === tab)) tab = 'geral';
+  const tok = S.admTok = (S.admTok || 0) + 1; S.onListChange = null;
+  const vivo = () => S.admTok === tok && location.hash.startsWith('#/admin');
   setPage({nav:'admin', title:'Administração', sub:S.conf?.instituicao || 'Gestão da plataforma'});
   const head = `<div class="toolbar"><div class="seg" id="admTabs">${ADM_TABS.map(([k, t, i]) => `<button data-k="${k}" class="${k === tab ? 'on' : ''}" style="display:inline-flex;gap:6px;align-items:center">${ic(i)}<span>${t}</span></button>`).join('')}</div></div>`;
   viewHTML(head + `<div id="admBody"><div class="card card-pad"><div class="skel" style="height:220px"></div></div></div>`);
   $$('#admTabs button').forEach(b => b.onclick = () => history.replaceState(null, '', '#/admin/' + b.dataset.k) || viewAdmin(b.dataset.k));
   try { S.confEtag = null; await watchConfig(); } catch {}
-  if (!location.hash.startsWith('#/admin')) return;
-  if (tab === 'geral' || tab === 'professores') { try { if (!S.sync[S.sess.conta]) await syncList(); } catch {} }
-  ({geral:admGeral, professores:admProfs, contas:admContas, sistema:admSistema})[tab]();
+  if (!vivo()) return;
+  const render = {geral:admGeral, instituicoes:admInsts, professores:admProfs, contas:admContas, sistema:admSistema}[tab];
+  if (tab === 'sistema') return render();
+  // mostra o que já se conhece e sincroniza de verdade (antes só sincronizava se ainda não houvesse dados, e a tela ficava congelada)
+  if (S.list.length) render();
+  try { await syncList(true); } catch (e) { toast(friendlyError(e), 'error'); }
+  if (!vivo()) return;
+  render();
+  // atividades de professores com várias instituições: a instituição está dentro da atividade, então carrega as que faltam
+  const falta = S.list.filter(it => !S.meta[it.id] && it.owner && userInsts(it.owner).length > 1);
+  for (const it of falta) { try { await loadDetail(it.id); } catch {} if (!vivo()) return; }
+  if (falta.length) render();
+  S.onListChange =() => { if (vivo() && !$('#modal-root').children.length && !/^(admQ|admInstSel)$/.test(document.activeElement?.id || '')) render(); };
 }
 const admBody = html => { const el = $('#admBody'); if (el) el.innerHTML = `<div class="view-enter">${html}</div>`; return el; };
 function userStats() {
@@ -2027,28 +2138,53 @@ function userStats() {
   S.list.forEach(it => { const k = it.owner || '__legado'; st[k] = st[k] || {atv:0, ent:0}; st[k].atv++; st[k].ent += it.entregas.length; });
   return st;
 }
+function instStats() {
+  const st = {}; Object.keys(instMap()).forEach(k => { st[k] = {prof:0, atv:0, ent:0}; });
+  Object.values(S.conf.usuarios || {}).forEach(u => instsOf(u).forEach(k => { if (st[k]) st[k].prof++; }));
+  S.list.forEach(it => { const k = itemInst(it); if (k && st[k]) { st[k].atv++; st[k].ent += it.entregas.length; } });
+  return st;
+}
+// avisos de contas que não puderam ser lidas: sem isso, os números aparecem zerados sem explicação
+function syncWarnings() {
+  const w = Object.keys(S.conf?.contas || {}).map(cid => {
+    const s = S.sync[cid];
+    if (!S.sess.contas[cid]) return `@${esc(cid)}: sua sessão não tem acesso a esta conta — saia e entre novamente.`;
+    if (s?.err) return `@${esc(cid)}: não foi possível ler as atividades (${esc(s.err)}).`;
+    if (s?.capped) return `@${esc(cid)}: a conta passou de 3.000 gists, o máximo que o GitHub lista. Adicione outra conta de armazenamento e distribua os professores.`;
+    return null;
+  }).filter(Boolean);
+  const tr = S.list.filter(i => i.trunc).length;
+  if (tr) w.push(`${tr} atividade(s) passaram de 300 arquivos e a contagem pode estar incompleta — peça ao professor para criar uma nova atividade para a turma.`);
+  return w.length ? `<div class="callout danger" style="margin-bottom:18px">${ic('alert')}<div><b>Atenção — números possivelmente incompletos:</b><br>${w.join('<br>')}</div></div>` : '';
+}
 async function rateOf(cid) { try { return (await gh('/rate_limit', {token:tokOf(cid)})).data.resources.core; } catch { return null; } }
 async function admGeral() {
-  const us = Object.entries(S.conf.usuarios), st = userStats();
+  const us = Object.entries(S.conf.usuarios), st = userStats(), ist = instStats();
   const ativos = us.filter(([, u]) => u.ativo !== false).length;
   const totAtv = S.list.length, totEnt = S.list.reduce((a, i) => a + i.entregas.length, 0);
   const top = us.map(([k, u]) => ({k, u, s:st[k] || {atv:0, ent:0}})).sort((a, b) => b.s.ent - a.s.ent).slice(0, 6);
+  const insts = Object.entries(instMap()).sort((a, b) => ist[b[0]].ent - ist[a[0]].ent || a[1].nome.localeCompare(b[1].nome));
   admBody(`
+    ${syncWarnings()}
     <div class="stats">
-      <div class="card stat s1"><div class="s-ic">${ic('users')}</div><div><b>${ativos}</b><span>Usuários ativos</span></div></div>
+      <div class="card stat s1"><div class="s-ic">${ic('cap')}</div><div><b>${insts.length}</b><span>Instituições</span></div></div>
+      <div class="card stat s4"><div class="s-ic">${ic('users')}</div><div><b>${ativos}</b><span>Usuários ativos</span></div></div>
       <div class="card stat s2"><div class="s-ic">${ic('folder')}</div><div><b>${totAtv}</b><span>Atividades no sistema</span></div></div>
       <div class="card stat s3"><div class="s-ic">${ic('inbox')}</div><div><b>${totEnt}</b><span>Entregas recebidas</span></div></div>
-      <div class="card stat s4"><div class="s-ic">${ic('shield')}</div><div><b>${Object.keys(S.conf.contas).length}</b><span>Contas de armazenamento</span></div></div>
     </div>
+    <section class="card" style="margin-bottom:18px"><div class="card-head"><h3>${ic('cap')} Por instituição</h3><a class="btn sm ghost" href="#/admin/instituicoes">Gerenciar ${ic('chevron')}</a></div>
+      ${insts.map(([k, i]) => `<div class="feed-item" data-inst="${esc(k)}">${avatar(i.nome)}<div class="t"><b>${esc(i.nome)}</b><small>${ist[k].prof} usuário${ist[k].prof === 1 ? '' : 's'} · ${ist[k].atv} atividade${ist[k].atv === 1 ? '' : 's'}</small></div><span class="badge info">${ist[k].ent} entrega${ist[k].ent === 1 ? '' : 's'}</span></div>`).join('')}
+    </section>
     <div class="grid-2">
       <section class="card"><div class="card-head"><h3>${ic('award')} Professores mais ativos</h3><a class="btn sm ghost" href="#/admin/professores">Gerenciar ${ic('chevron')}</a></div>
-        ${top.map(({k, u, s}) => `<div class="feed-item" data-u="${esc(k)}">${avatar(u.nome)}<div class="t"><b>${esc(u.nome)}</b><small>@${esc(k)} · ${s.atv} atividade${s.atv === 1 ? '' : 's'}</small></div><span class="badge info">${s.ent} entrega${s.ent === 1 ? '' : 's'}</span></div>`).join('')}
+        ${top.map(({k, u, s}) => `<div class="feed-item" data-u="${esc(k)}">${avatar(u.nome)}<div class="t"><b>${esc(u.nome)}</b><small>@${esc(k)}${multiInst() ? ' · ' + esc(instsNomes(u)) : ''} · ${s.atv} atividade${s.atv === 1 ? '' : 's'}</small></div><span class="badge info">${s.ent} entrega${s.ent === 1 ? '' : 's'}</span></div>`).join('')}
       </section>
-      <section class="card"><div class="card-head"><h3>${ic('zap')} Capacidade das contas</h3><a class="btn sm ghost" href="#/admin/contas">Detalhes ${ic('chevron')}</a></div>
+      <section class="card"><div class="card-head"><h3>${ic('zap')} Capacidade das contas <span class="count">${Object.keys(S.conf.contas).length}</span></h3><a class="btn sm ghost" href="#/admin/contas">Detalhes ${ic('chevron')}</a></div>
         <div id="rates" class="card-pad" style="display:flex;flex-direction:column;gap:16px">${Object.keys(S.conf.contas).map(cid => `<div><div style="display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:6px"><b>@${esc(cid)}</b><span class="muted" data-rt="${esc(cid)}">verificando…</span></div><div class="meter"><i data-rm="${esc(cid)}" style="width:0"></i></div></div>`).join('')}</div>
       </section>
     </div>`);
   $$('#admBody [data-u]').forEach(el => el.onclick = () => { S.ownerFilter = el.dataset.u; go('atividades'); });
+  $$('#admBody [data-inst]').forEach(el => el.onclick = () => { S.ownerFilter = 'inst:' + el.dataset.inst; go('atividades'); });
   for (const cid of Object.keys(S.conf.contas)) {
     const r = await rateOf(cid); const t = $(`[data-rt="${CSS.escape(cid)}"]`), mtr = $(`[data-rm="${CSS.escape(cid)}"]`);
     if (!t) return;
@@ -2060,16 +2196,21 @@ async function admGeral() {
 }
 function admProfs() {
   const st = userStats(), q = norm(S.admQ || '');
-  const us = Object.entries(S.conf.usuarios).filter(([k, u]) => !q || norm(k + ' ' + u.nome + ' ' + (u.email || '')).includes(q)).sort((a, b) => a[1].nome.localeCompare(b[1].nome));
+  if (S.admInst && !instMap()[S.admInst]) S.admInst = '';
+  const fi = S.admInst || '';
+  const us = Object.entries(S.conf.usuarios).filter(([k, u]) => (!q || norm(k + ' ' + u.nome + ' ' + (u.email || '')).includes(q)) && (!fi || instsOf(u).includes(fi))).sort((a, b) => a[1].nome.localeCompare(b[1].nome));
   admBody(`
+    ${syncWarnings()}
     <section class="card">
-      <div class="card-head"><h3>${ic('users')} Usuários <span class="count">${Object.keys(S.conf.usuarios).length}</span></h3>
-        <div style="display:flex;gap:8px;flex:1;justify-content:flex-end;flex-wrap:wrap"><div class="search" style="max-width:300px;min-width:180px">${ic('search')}<input class="input" id="admQ" style="height:38px" placeholder="Buscar nome, usuário…" value="${esc(S.admQ || '')}"></div>
+      <div class="card-head"><h3>${ic('users')} Usuários <span class="count">${us.length}${us.length !== Object.keys(S.conf.usuarios).length ? ' de ' + Object.keys(S.conf.usuarios).length : ''}</span></h3>
+        <div style="display:flex;gap:8px;flex:1;justify-content:flex-end;flex-wrap:wrap">
+        ${multiInst() ? `<select class="input" id="admInstSel" style="width:auto;min-width:180px;height:38px"><option value="">Todas as instituições</option>${instOpts(fi)}</select>` : ''}
+        <div class="search" style="max-width:300px;min-width:180px">${ic('search')}<input class="input" id="admQ" style="height:38px" placeholder="Buscar nome, usuário…" value="${esc(S.admQ || '')}"></div>
         <button class="btn primary" id="newProf">${ic('plus')} Novo professor</button></div></div>
       <div class="u-head"><div>Nome</div><div>Perfil</div><div>Atividades</div><div>Entregas</div><div>Status</div><div></div></div>
       ${us.map(([k, u]) => { const s = st[k] || {atv:0, ent:0}, me = k === S.sess.user;
         return `<div class="u-row ${u.ativo === false ? 'off' : ''}">
-          <div class="who">${avatar(u.nome)}<div style="min-width:0"><b>${esc(u.nome)}${me ? ' <span class="badge muted" style="height:20px">você</span>' : ''}</b><small>@${esc(k)}${u.email ? ' · ' + esc(u.email) : ''}${Object.keys(S.conf.contas).length > 1 ? ' · conta ' + esc(u.conta) : ''}</small></div></div>
+          <div class="who">${avatar(u.nome)}<div style="min-width:0"><b>${esc(u.nome)}${me ? ' <span class="badge muted" style="height:20px">você</span>' : ''}</b><small>@${esc(k)}${multiInst() ? ' · ' + esc(instsNomes(u)) : ''}${u.email ? ' · ' + esc(u.email) : ''}${Object.keys(S.conf.contas).length > 1 ? ' · conta ' + esc(u.conta) : ''}</small></div></div>
           <div class="u-hide">${u.papel === 'admin' ? '<span class="badge accent">Administrador</span>' : '<span class="badge muted">Professor</span>'}</div>
           <div class="u-hide"><b>${s.atv}</b></div><div class="u-hide"><b>${s.ent}</b></div>
           <div>${u.ativo === false ? '<span class="badge danger">Desativado</span>' : u.trocarSenha ? '<span class="badge warn">Aguardando 1º acesso</span>' : '<span class="badge success">Ativo</span>'}</div>
@@ -2083,6 +2224,7 @@ function admProfs() {
     </section>
     ${st.__legado ? `<p class="small muted" style="margin-top:12px">${st.__legado.atv} atividade(s) da versão anterior estão associadas ao administrador.</p>` : ''}`);
   const qi = $('#admQ'); qi.oninput = () => { S.admQ = qi.value; clearTimeout(qi._t); qi._t = setTimeout(() => { admProfs(); const n = $('#admQ'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 200); };
+  const isel = $('#admInstSel'); if (isel) isel.onchange = () => { S.admInst = isel.value; admProfs(); };
   $('#newProf').onclick = () => profDialog();
   $$('[data-act]').forEach(b => b.onclick = () => {
     const k = b.dataset.u, u = S.conf.usuarios[k];
@@ -2104,6 +2246,10 @@ function profDialog(editKey) {
     <div class="field"><label for="nNome">Nome completo <span class="req">*</span></label><input class="input" id="nNome" maxlength="80" value="${esc(u?.nome || '')}" placeholder="Ex.: Carlos Henrique Souza"></div>
     <div class="row"><div class="field"><label for="nUser">Usuário <span class="req">*</span></label><input class="input" id="nUser" maxlength="30" autocapitalize="off" spellcheck="false" value="${esc(editKey || '')}" ${u ? 'disabled' : ''} placeholder="carlos.souza"><span class="hint">Usado para entrar. Não pode ser alterado depois.</span></div>
     <div class="field"><label for="nEmail">E-mail <span class="muted">(opcional)</span></label><input class="input" id="nEmail" type="email" maxlength="120" value="${esc(u?.email || '')}" placeholder="professor@escola.edu.br"></div></div>
+    <div class="field"><span class="label">Instituições onde leciona <span class="req">*</span></span>
+      <div id="nInsts" style="display:flex;flex-direction:column;gap:6px">${(() => { const marc = u ? instsOf(u) : [S.admInst && instMap()[S.admInst] ? S.admInst : Object.keys(instMap())[0]];
+        return Object.entries(instMap()).sort((a, b) => a[1].nome.localeCompare(b[1].nome)).map(([k, i]) => `<label class="check" style="margin:0"><input type="checkbox" value="${esc(k)}" ${marc.includes(k) ? 'checked' : ''}><span>${esc(i.nome)}</span></label>`).join(''); })()}</div>
+      <span class="hint">${multiInst() ? 'Marque todas em que o professor trabalha. Com mais de uma, ele escolhe a instituição ao criar cada atividade.' : 'Para atender outra instituição, cadastre-a em Administração → Instituições.'}</span></div>
     <div class="row"><div class="field"><label for="nPapel">Perfil de acesso</label><select class="input" id="nPapel"><option value="professor" ${u?.papel !== 'admin' ? 'selected' : ''}>Professor</option><option value="admin" ${u?.papel === 'admin' ? 'selected' : ''}>Administrador</option></select><span class="hint">Administradores gerenciam usuários e armazenamento.</span></div>
     <div class="field" ${contas.length > 1 && !u ? '' : 'hidden'}><label for="nConta">Conta de armazenamento</label><select class="input" id="nConta">${contas.map(c => `<option value="${esc(c)}" ${(u?.conta || leastLoadedConta()) === c ? 'selected' : ''}>@${esc(c)}</option>`).join('')}</select><span class="hint">Sugerida a conta com menos professores.</span></div></div>
     ${u ? '' : `<div class="callout info small">${ic('key')}<div>Uma <b>senha temporária</b> será gerada. No primeiro acesso, o professor cria a própria senha — nem você terá acesso a ela.</div></div>`}`,
@@ -2113,8 +2259,9 @@ function profDialog(editKey) {
       if (!u) m.$('#nUser').oninput = () => { m.$('#nUser').dataset.t = 1; };
       setTimeout(() => m.$('#nNome').focus(), 60);
       m.$('#nOk').onclick = async () => {
-        const nome = m.$('#nNome').value.trim(), user = norm(m.$('#nUser').value), email = m.$('#nEmail').value.trim(), papel = m.$('#nPapel').value, conta = m.$('#nConta').value;
+        const nome = m.$('#nNome').value.trim(), user = norm(m.$('#nUser').value), email = m.$('#nEmail').value.trim(), papel = m.$('#nPapel').value, conta = m.$('#nConta').value, insts = $$('#nInsts input:checked', m.el).map(x => x.value);
         if (nome.length < 3) return toast('Informe o nome completo', 'error');
+        if (!insts.length) return toast('Marque pelo menos uma instituição', 'error');
         if (!u && !validUser(user)) return toast('Usuário: 3 a 30 caracteres (letras minúsculas, números, . - _)', 'error', 5000);
         if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return toast('E-mail inválido', 'error');
         const b = m.$('#nOk'); busy(b, true, u ? 'Salvando…' : 'Criando acesso…');
@@ -2122,6 +2269,8 @@ function profDialog(editKey) {
           if (u) {
             await saveConfig(async c => {
               const x = c.usuarios[editKey]; x.nome = nome; x.email = email;
+              const val = insts.filter(k => instMap(c)[k]);
+              if (val.length) { x.insts = val.includes(x.inst) ? [x.inst, ...val.filter(k => k !== x.inst)] : val; x.inst = x.insts[0]; }
               if (x.papel !== papel) {
                 x.papel = papel;
                 if (papel === 'admin') { const keep = x.cofres; x.cofres = {}; for (const cid of Object.keys(c.contas)) x.cofres[cid] = keep[cid] || {versao:c.contas[cid].versao, box: await seal(x.pub, tokOf(cid))}; }
@@ -2131,7 +2280,7 @@ function profDialog(editKey) {
             m.close(); toast('Usuário atualizado', 'success'); admProfs();
           } else {
             const pw = genPw();
-            await saveConfig(async c => { if (c.usuarios[user]) throw new Error('Já existe um usuário com esse nome de acesso.'); c.usuarios[user] = await newUserRecord(c, {user, nome, email, papel, conta}, pw); });
+            await saveConfig(async c => { if (c.usuarios[user]) throw new Error('Já existe um usuário com esse nome de acesso.'); c.usuarios[user] = await newUserRecord(c, {user, nome, email, papel, conta, inst: insts}, pw); });
             m.close(); admProfs(); showCredentials(nome, user, pw, true);
           }
         } catch (e) { busy(b, false); toast(e.status ? friendlyError(e) : e.message, 'error', 5000); }
@@ -2140,7 +2289,8 @@ function profDialog(editKey) {
 }
 function showCredentials(nome, user, pw, isNew) {
   const url = appBase() || '(publique o app em Administração → Sistema)';
-  const msg = `Olá, ${nome.split(' ')[0]}! ${isNew ? 'Seu acesso à plataforma de entregas de trabalhos' : 'Sua senha da plataforma de entregas'}${S.conf.instituicao ? ' — ' + S.conf.instituicao : ''} ${isNew ? 'foi criado' : 'foi redefinida'}.\n\n🔗 Endereço: ${url}\n👤 Usuário: ${user}\n🔑 Senha temporária: ${pw}\n\nNo primeiro acesso você criará sua senha pessoal. Dica: instale o app no celular pelo menu do navegador.`;
+  const instN = instsNomes(S.conf.usuarios[user]) || S.conf.instituicao;
+  const msg = `Olá, ${nome.split(' ')[0]}! ${isNew ? 'Seu acesso à plataforma de entregas de trabalhos' : 'Sua senha da plataforma de entregas'}${instN ? ' — ' + instN : ''} ${isNew ? 'foi criado' : 'foi redefinida'}.\n\n🔗 Endereço: ${url}\n👤 Usuário: ${user}\n🔑 Senha temporária: ${pw}\n\nNo primeiro acesso você criará sua senha pessoal. Dica: instale o app no celular pelo menu do navegador.`;
   modal({title: isNew ? 'Professor cadastrado' : 'Senha redefinida', body:`
     <p style="color:var(--text-2);margin-bottom:16px">Envie estes dados ao professor. <b>A senha temporária não poderá ser vista novamente.</b></p>
     <div class="info-list cred">
@@ -2183,9 +2333,72 @@ async function deleteUser(k, u) {
     toast('Usuário excluído', 'success'); admProfs();
   } catch (e) { toast(friendlyError(e), 'error'); }
 }
+function admInsts() {
+  const ist = instStats(), insts = Object.entries(instMap()).sort((a, b) => a[1].nome.localeCompare(b[1].nome)), sozinha = insts.length === 1;
+  admBody(`
+    ${syncWarnings()}
+    <div class="callout info" style="margin-bottom:18px">${ic('cap')}<div><b>Várias instituições num só sistema:</b> cada professor pode lecionar em uma ou mais instituições (marque-as no cadastro dele). Quem está em mais de uma escolhe a instituição ao criar cada atividade. O nome aparece no painel do professor e na página de envio dos alunos, e os números ficam separados por instituição. Para distribuir a carga, cadastre também contas de armazenamento extras em <a href="#/admin/contas">Armazenamento</a>.</div></div>
+    <div class="atv-grid">${insts.map(([k, i]) => { const s = ist[k];
+      return `<div class="card conta-card">
+        <div style="display:flex;gap:12px;align-items:center;min-width:0">${avatar(i.nome)}<div style="min-width:0"><b style="display:block">${esc(i.nome)}</b><small class="muted">${i.criadoEm ? 'desde ' + fmtDate(i.criadoEm) : 'instituição original'}</small></div></div>
+        <div class="info-list" style="margin:0"><div><span>Usuários</span><b>${s.prof}</b></div><div><span>Atividades</span><b>${s.atv}</b></div><div><span>Entregas</span><b>${s.ent}</b></div></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn sm" data-iprof="${esc(k)}">${ic('users')} Professores</button>
+          <button class="btn sm" data-iatv="${esc(k)}">${ic('folder')} Atividades</button>
+          <button class="btn sm ghost" data-iren="${esc(k)}">${ic('edit')} Renomear</button>
+          ${!sozinha && !s.prof ? `<button class="btn sm danger-ghost" data-idel="${esc(k)}">${ic('trash')} Remover</button>` : ''}
+        </div></div>`; }).join('')}
+      <button class="card conta-card" id="addInst" style="align-items:center;justify-content:center;border-style:dashed;cursor:pointer;min-height:200px;color:var(--primary);font-weight:700;font:inherit">${ic('plus')}<span>Nova instituição</span><small class="muted" style="font-weight:500">Depois cadastre os professores dela</small></button>
+    </div>`);
+  $('#addInst').onclick = () => instDialog();
+  $$('[data-iren]').forEach(b => b.onclick = () => instDialog(b.dataset.iren));
+  $$('[data-iprof]').forEach(b => b.onclick = () => { S.admInst = b.dataset.iprof; history.replaceState(null, '', '#/admin/professores'); viewAdmin('professores'); });
+  $$('[data-iatv]').forEach(b => b.onclick = () => { S.ownerFilter = 'inst:' + b.dataset.iatv; go('atividades'); });
+  $$('[data-idel]').forEach(b => b.onclick = async () => {
+    const k = b.dataset.idel, n = instNome(k);
+    if (!await confirmDlg(`Remover a instituição “${n}”? Ela não tem usuários cadastrados.`, {ok:'Remover', danger:true})) return;
+    try {
+      await saveConfig(c => {
+        if (Object.values(c.usuarios || {}).some(u => instsOf(u, c).includes(k))) throw new Error('Ainda há usuários nesta instituição. Mova-os antes de remover.');
+        if (Object.keys(instMap(c)).length <= 1) throw new Error('O sistema precisa de pelo menos uma instituição.');
+        delete c.instituicoes[k];
+      });
+      toast('Instituição removida', 'success'); admInsts();
+    } catch (e) { toast(e.status ? friendlyError(e) : e.message, 'error', 5000); }
+  });
+}
+function instDialog(id) {
+  const atual = id ? instMap()[id] : null;
+  modal({title: atual ? 'Renomear instituição' : 'Nova instituição', size:'sm', body:`
+    <div class="field" style="margin:0"><label for="inNome">Nome da instituição <span class="req">*</span></label><input class="input" id="inNome" maxlength="80" value="${esc(atual?.nome || '')}" placeholder="Ex.: Faculdade de Tecnologia do Norte"><span class="hint">Exibido para professores e alunos dessa instituição.</span></div>`,
+    footer:`<button class="btn ghost" data-close>Cancelar</button><button class="btn primary" id="inOk">${ic('check')} ${atual ? 'Salvar' : 'Cadastrar'}</button>`,
+    onMount(m) {
+      setTimeout(() => m.$('#inNome').focus(), 60);
+      m.$('#inNome').onkeydown = e => { if (e.key === 'Enter') m.$('#inOk').click(); };
+      m.$('#inOk').onclick = async () => {
+        const nome = m.$('#inNome').value.trim().replace(/\s+/g, ' ');
+        if (nome.length < 2) return toast('Informe o nome da instituição', 'error');
+        const b = m.$('#inOk'); busy(b, true, 'Salvando…');
+        try {
+          await saveConfig(c => {
+            // grava a lista completa (instalações antigas tinham só o nome solto em conf.instituicao)
+            c.instituicoes = {...instMap(c)};
+            const first = Object.keys(c.instituicoes)[0];
+            Object.values(c.usuarios || {}).forEach(u => { if (!u.inst || !c.instituicoes[u.inst]) u.inst = first; });
+            if (Object.entries(c.instituicoes).some(([k, i]) => k !== id && norm(i.nome) === norm(nome))) throw new Error('Já existe uma instituição com esse nome.');
+            if (id) c.instituicoes[id] = {...c.instituicoes[id], nome};
+            else c.instituicoes['i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)] = {nome, criadoEm:new Date().toISOString()};
+          });
+          m.close(); toast(atual ? 'Instituição renomeada' : `Instituição “${nome}” cadastrada. Agora cadastre os professores dela.`, 'success', 5000);
+          if (location.hash.startsWith('#/admin/instituicoes')) admInsts();
+        } catch (e) { busy(b, false); toast(e.status ? friendlyError(e) : e.message, 'error', 5000); }
+      };
+    }});
+}
 function admContas() {
   const contas = Object.entries(S.conf.contas), us = Object.values(S.conf.usuarios), st = userStats();
   admBody(`
+    ${syncWarnings()}
     <div class="callout info" style="margin-bottom:18px">${ic('zap')}<div><b>Como escalar:</b> cada conta GitHub tem limites próprios (cerca de 500 envios de conteúdo por hora; cada 3 MB de arquivo de aluno conta como um envio). Para muitos professores, adicione contas extras e distribua os professores entre elas — novos cadastros vão automaticamente para a conta menos ocupada.</div></div>
     <div class="atv-grid">${contas.map(([cid, c]) => { const n = us.filter(u => u.conta === cid).length; const atv = S.list.filter(i => i.conta === cid);
       return `<div class="card conta-card">
@@ -2234,7 +2447,7 @@ function tokenDialog(cid) {
 function admSistema() {
   const c = S.conf;
   admBody(`<div class="wrap narrow" style="margin:0">
-    <section class="card form-card"><h3>${ic('cap')} Instituição</h3><p>Nome exibido na tela de acesso e nas mensagens.</p>
+    <section class="card form-card"><h3>${ic('cap')} Nome da plataforma</h3><p>Exibido na tela de acesso, que é a mesma para todas as instituições. Atendendo várias, use um nome geral (ex.: “Plataforma de Entregas Acadêmicas”). Os nomes de cada instituição ficam em <a href="#/admin/instituicoes">Instituições</a>.</p>
       <div class="input-group"><input class="input" id="sInst" maxlength="80" value="${esc(c.instituicao || '')}"><button class="btn" id="sInstOk">Salvar</button></div></section>
     <section class="card form-card"><h3>${ic('globe')} Endereço do sistema</h3><p>É o endereço que professores usam para entrar e que vai nos links dos alunos. O app é publicado num Gist da conta principal e servido via gist.githack.com.</p>
       ${c.appUrl ? `<div class="input-group" style="margin-bottom:12px"><input class="input selectable" readonly value="${esc(c.appUrl)}"><button class="btn" id="sCp">${ic('copy')}</button></div>` : `<div class="callout warn small" style="margin-bottom:12px">${ic('alert')}<div>O app ainda não foi publicado.</div></div>`}
@@ -2280,7 +2493,7 @@ function admSistema() {
    ========================================================= */
 const Stu = {files:[], tab:'enviar', timer:null};
 function stuShell(inner) {
-  $('#app').innerHTML = `<div class="stu"><header class="stu-bar">${LOGO}<div style="flex:1;min-width:0"><b>${APP}</b><small>Envio de trabalho</small></div><button class="btn icon ghost install-btn" style="color:#fff" ${deferredPrompt ? '' : 'hidden'} onclick="installApp()" title="Instalar app">${ic('phone')}</button></header><main class="stu-main" id="stuMain">${inner}</main></div>`;
+  $('#app').innerHTML = `<div class="stu"><header class="stu-bar">${LOGO}<div style="flex:1;min-width:0"><b>${APP}</b><small>${esc(Stu.d?.atv?.instituicao ? 'Envio de trabalho · ' + Stu.d.atv.instituicao : 'Envio de trabalho')}</small></div><button class="btn icon ghost install-btn" style="color:#fff" ${deferredPrompt ? '' : 'hidden'} onclick="installApp()" title="Instalar app">${ic('phone')}</button></header><main class="stu-main" id="stuMain">${inner}</main></div>`;
 }
 function stuError(t, p) { stuShell(`<div class="card"><div class="empty"><div class="empty-ic" style="background:var(--danger-50);color:var(--danger)">${ic('alert')}</div><h3>${esc(t)}</h3><p>${esc(p)}</p><button class="btn" onclick="location.reload()">${ic('refresh')} Tentar novamente</button></div></div>`); }
 async function startStudentShort(code) {
@@ -2328,7 +2541,7 @@ function paintStudent() {
     <section class="card stu-hero">
       <div class="eyebrow">${esc(a.turma || 'Atividade')}</div>
       <h1>${esc(a.titulo)}</h1>
-      <div class="hero-meta"><span>${ic('cap')}${esc(a.professor || 'Professor(a)')}</span>${a.modo !== 'link' ? `<span>${ic('file')}${fmts ? (a.formatos.map(k => FORMATOS[k].label).join(', ')) : 'Qualquer formato'} · até ${a.maxMB} MB</span>` : `<span>${ic('link')}Entrega por link</span>`}</div>
+      <div class="hero-meta">${a.instituicao ? `<span>${ic('home')}${esc(a.instituicao)}</span>` : ''}<span>${ic('cap')}${esc(a.professor || 'Professor(a)')}</span>${a.modo !== 'link' ? `<span>${ic('file')}${fmts ? (a.formatos.map(k => FORMATOS[k].label).join(', ')) : 'Qualquer formato'} · até ${a.maxMB} MB</span>` : `<span>${ic('link')}Entrega por link</span>`}</div>
       ${a.descricao ? `<div class="desc">${esc(a.descricao)}</div>` : ''}
       ${dl}
       ${a.modo !== 'link' ? `<div class="callout info small" style="margin-top:14px">${ic('shield')}<div><b>Armazenamento temporário:</b> os arquivos enviados ficam guardados por até ${RETENCAO_DIAS} dias após ${a.prazo ? `o prazo (até ${fmtDia(new Date(new Date(a.prazo).getTime() + RETENCAO_DIAS * DIA))})` : 'o envio'} e depois são apagados automaticamente. Mantenha sempre uma cópia do seu trabalho.</div></div>` : ''}
@@ -2421,7 +2634,7 @@ async function stuSubmit() {
   const m = modal({title:'Enviando seu trabalho', size:'sm', body:`<div id="psteps">${steps.map((s, i) => `<div class="pstep" data-i="${i}"><span class="dot"></span><span>${s}</span></div>`).join('')}</div><div class="progress" style="margin-top:14px"><i id="pbar"></i></div><p class="small muted" id="ptxt" style="margin-top:8px;text-align:center">Não feche esta página.</p>`});
   m.wrap.onclick = null; m.$('[data-close]').hidden = true;
   const setStep = i => { cur = i; $$('.pstep', m.el).forEach((el, k) => { el.className = 'pstep' + (k < i ? ' ok' : k === i ? ' on' : ''); if (k < i) el.querySelector('.dot').innerHTML = ic('check'); }); $('#pbar', m.el).style.width = Math.round(i / steps.length * 100) + '%'; };
-  const token = Stu.info.t; let anexoGist = null, wakeLock = null;
+  const token = Stu.info.t; let anexoGist = null, wakeLock = null, registrada = false; Stu.pend = null;
   try {
     setStep(0);
     // checagem de envio único e de prazo atualizada
@@ -2463,18 +2676,26 @@ async function stuSubmit() {
     setStep(steps.length - 2); $('#ptxt', m.el).textContent = 'Quase lá…';
     const entrega = {v:1, id, protocolo, nome:v.nome, matricula:v.matricula, email:v.email, link:v.link, comentario:v.comentario, arquivos, anexoGist,
       enviadoEm:new Date().toISOString(), atrasado: !!(a.prazo && new Date(a.prazo) < Date.now())};
-    await gh('/gists/' + Stu.d.id, {method:'PATCH', token, body:{files:{[`entrega_${id}.json`]:{content:JSON.stringify(entrega, null, 2)}}}});
+    // grava a entrega (mesmo nome de arquivo = repetir é seguro) e confere se ela de fato ficou registrada na atividade
+    Stu.pend = {id, protocolo, enviadoEm:entrega.enviadoEm};
+    const fname = `entrega_${id}.json`, body ={files:{[fname]:{content:JSON.stringify(entrega, null, 2)}}};
+    const onWaitReg = ms => { $('#ptxt', m.el).textContent = `Conexão instável, tentando registrar de novo em ${Math.round(ms / 1000)}s…`; };
+    const gravar = () => withRetry(() => gh('/gists/' + Stu.d.id, {method:'PATCH', token, body}), onWaitReg);
+    const conferir = async () => { const r = await withRetry(() => gh('/gists/' + Stu.d.id, {token})); Stu.d = parseActivityGist(r.data); return Stu.d.truncated || !!r.data.files?.[fname]; };
+    await gravar(); registrada = true;
     setStep(steps.length - 1);
-    await refreshStu();
+    if (!await conferir()) { await gravar(); if (!await conferir()) { registrada = false; throw new ApiError(500, 'O envio não foi confirmado pela atividade. Tente novamente.'); } }
     setStep(steps.length); $('#ptxt', m.el).textContent = 'Concluído!';
     const mine = store.get('stu:' + Stu.d.id, []); mine.unshift({id, protocolo, enviadoEm:entrega.enviadoEm}); store.set('stu:' + Stu.d.id, mine);
     Stu.done = entrega; Stu.files = []; closedOk = true; try { wakeLock?.release(); } catch {}
     await sleep(500); m.close(); Stu.tab = 'enviar'; paintStudent(); window.scrollTo({top:0, behavior:'smooth'});
   } catch (e) {
     try { wakeLock?.release(); } catch {}
-    if (anexoGist) gh('/gists/' + anexoGist, {method:'DELETE', token}).catch(() => {});
+    // só apaga os anexos se a entrega não chegou a ser registrada (senão o professor veria a entrega sem os arquivos)
+    if (anexoGist && !registrada) gh('/gists/' + anexoGist, {method:'DELETE', token}).catch(() => {});
     $$('.pstep', m.el).forEach((el, k) => { if (k === cur) { el.className = 'pstep'; el.style.color = 'var(--danger)'; el.querySelector('.dot').innerHTML = ic('x'); el.querySelector('.dot').style.borderColor = 'var(--danger)'; } });
-    $('#ptxt', m.el).innerHTML = `<span style="color:var(--danger);font-weight:600">${esc(e.status === 0 ? e.message : friendlyError(e))}</span>`;
+    if (registrada && Stu.pend) { const mine = store.get('stu:' + Stu.d.id, []); if (!mine.some(x => x.id === Stu.pend.id)) { mine.unshift(Stu.pend); store.set('stu:' + Stu.d.id, mine); } }
+    $('#ptxt', m.el).innerHTML = `<span style="color:var(--danger);font-weight:600">${esc(registrada ? `A entrega foi gravada, mas a confirmação falhou. Guarde o protocolo ${Stu.pend?.protocolo || ''} e confira em “Minhas entregas” antes de reenviar.` : e.status === 0 ? e.message : friendlyError(e))}</span>`;
     m.$('[data-close]').hidden = false;
     const f = document.createElement('div'); f.className = 'modal-foot'; f.innerHTML = `<button class="btn ghost" data-close>Fechar</button>${e.status !== 0 ? '<button class="btn primary" id="retry">Tentar novamente</button>' : ''}`; m.el.appendChild(f);
     const r = f.querySelector('#retry'); if (r) r.onclick = () => { m.close(); setTimeout(stuSubmit, 250); };
@@ -2568,7 +2789,7 @@ if (S.sess) {
   startPolling();
   $('#app').innerHTML = `<div style="height:100vh;display:grid;place-items:center">${ic('loader', 'spin')}</div>`;
   if (/^#\/(entregar|e)\//.test(location.hash)) route();
-  else watchConfig().catch(() => {}).then(() => S.sess && loadPerfil()).then(() => ensureLinkKeys()).then(() => autoUpdatePublished()).catch(() => {}).finally(() => { if (S.sess) route(); });
+  else watchConfig().catch(() => {}).then(() => S.sess && loadPerfil()).then(() => ensureLinkKeys()).then(() => ensureInstituicoes()).then(() => autoUpdatePublished()).catch(() => {}).finally(() => { if (S.sess) route(); });
 } else route();
 </script>
 </body>
