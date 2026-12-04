@@ -236,13 +236,12 @@ select.input{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xml
 
 /* ---------- Detail ---------- */
 .hero{padding:24px;margin-bottom:20px}
-.hero-top{display:flex;justify-content:space-between;gap:16px 20px;align-items:flex-start;flex-wrap:wrap}
-.hero-top>div:first-child{flex:1 0 320px;min-width:0;max-width:100%}
+.hero-top{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;flex-wrap:wrap}
 .hero h2{font-size:24px;font-weight:800;letter-spacing:-.02em;margin:4px 0 10px;line-height:1.25}
 .hero-meta{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;font-size:13.5px;color:var(--muted)}
 .hero-meta span{display:inline-flex;align-items:center;gap:6px}
 .hero-meta .ic{width:16px;height:16px}
-.hero-actions{display:flex;gap:8px;flex-wrap:wrap;flex:0 1 auto;justify-content:flex-end;max-width:100%}
+.hero-actions{display:flex;gap:8px;flex-wrap:wrap}
 .desc{margin-top:16px;color:var(--text-2);font-size:14.5px;white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:14px 16px}
 .share{margin-top:18px;padding:16px;border-radius:14px;background:linear-gradient(135deg,var(--primary-50),var(--accent-50));border:1px solid var(--primary-100)}
 .share .label{display:flex;align-items:center;gap:8px;margin-bottom:10px;color:var(--primary)}
@@ -533,17 +532,6 @@ select.input{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xml
 .qr-img svg{width:180px;height:180px}
 .qr-side{flex:1;min-width:220px}
 .qr-side b{display:block;margin-bottom:4px}
-.lgpd-selo{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--success) 35%,transparent);background:color-mix(in srgb,var(--success) 12%,transparent);color:inherit;font:600 12.5px/1.2 inherit;cursor:pointer}
-.lgpd-selo .ic{width:14px;height:14px;color:var(--success)}
-.stu-foot{display:flex;gap:8px;align-items:flex-start;margin:22px 4px 8px;font-size:12.5px;line-height:1.5;color:var(--muted)}
-.stu-foot .ic{width:15px;height:15px;flex:none;margin-top:2px;color:var(--success)}
-.stu-foot a{color:var(--primary);font-weight:600}
-.ia-rel{border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;background:var(--surface-2)}
-.ia-nota{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:8px}.ia-nota b{font-size:30px;font-weight:800;color:var(--primary)}.ia-nota span{color:var(--muted)}.ia-nota em{font-style:normal;margin-left:auto}
-.ia-parecer{color:var(--text-2);line-height:1.55;margin:6px 0 10px}
-.ia-crits{display:grid;gap:6px;margin-bottom:10px}.ia-crits>div{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 10px;border-radius:10px;background:var(--surface)}.ia-crits span{font-weight:600;font-size:13.5px}.ia-crits small{grid-column:1/-1;color:var(--muted);font-size:12.5px}
-.ia-rel p.small{margin:4px 0}
-.crit-row{display:grid;grid-template-columns:1fr 70px auto;gap:8px;margin-bottom:8px}.crit-row textarea{grid-column:1/-1}
 .bol-wrap{overflow:auto;max-width:100%}
 .bol{border-collapse:collapse;width:100%;font-size:13.5px}
 .bol th,.bol td{padding:9px 12px;border-bottom:1px solid var(--border);text-align:center;white-space:nowrap}
@@ -575,7 +563,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
    ========================================================= */
 const APP_SOURCE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 const APP = 'EntregaAcadêmica';
-const APP_VERSION = '6.1';           // versão deste arquivo
+const APP_VERSION = '5.8';           // versão deste arquivo
 const SHORT_LINK_MIN = '5.1';        // versão publicada mínima que entende links curtos (#/e/…)
 const verNum = v => String(v || '0').split('.').map(Number).reduce((a, n, i) => a + n / Math.pow(1000, i), 0);
 const TAG = '[EA]';
@@ -790,11 +778,6 @@ async function purgeActivity(id, d, token) {
   const now = Date.now(), files = {};
   for (const e of d.entregas) {
     if (!temArquivos(e) || expiraEm(e, d.atv) > now) continue;
-    if (copiaLocalAtiva() && !e._locked) {
-      let ok = true;
-      for (let i = 0; i < (e.arquivos || []).length; i++) { if (!await temCopiaLocal(e, i)) { try { await guardaArquivo(e, i); ok = ok && await temCopiaLocal(e, i); } catch { ok = false; } } }
-      if (!ok) continue;   // sem a cópia local garantida, tenta de novo na próxima rodada
-    }
     try { await gh('/gists/' + e.anexoGist, {method:'DELETE', token}); } catch (err) { if (err.status !== 404) continue; }
     const {_file, _g, _reenvio, _substituida, ...clean} = e;
     // entrega protegida: regrava só a forma cifrada original, nunca os dados decifrados
@@ -958,7 +941,7 @@ function sysNotify(title, body) {
    ========================================================= */
 const S = {
   mode:'prof', cfg:null, sess:null, conf:store.get('conf', null), confEtag:null, sync:{}, ownerFilter:'__me', mustChange:null,
-  list: store.get('list', []), meta: store.get('meta', {}), agg: store.get('agg', {}),
+  list: store.get('list', []), meta: store.get('meta', {}),
   seen: store.get('seen', {}), unreadBy: store.get('unreadBy', {}), details:{}, listEtag:null,
   currentDetail:null, onListChange:null, lastSync:0, lastListPoll:0, lastDetailPoll:0, flash:new Set(),
   filter:'', atvFilter:'todas', live:true
@@ -996,7 +979,6 @@ function ensureShell() {
         <a data-nav="config" href="#/config">${ic('sliders')}<span>Configurações</span></a>
         ${planoConf().ativo ? `<button class="side-link side-ind" onclick="indicarDialog()">${ic('gift')}<span>Indicar a um colega</span></button>` : ''}
         <button class="side-link" onclick="showHelp()">${ic('help')}<span>Como funciona</span></button>
-        <button class="side-link" onclick="avisoPrivacidade()">${ic('lock')}<span>Privacidade e LGPD</span></button>
       </nav>
       <div class="side-foot">
         <button class="side-link install-btn" ${deferredPrompt ? '' : 'hidden'} onclick="installApp()">${ic('phone')}<span>Instalar aplicativo</span></button>
@@ -1078,7 +1060,7 @@ async function makeKeys(pw) {
   const kp = await crypto.subtle.generateKey(EC, true, ['deriveKey']);
   const pub = pubOnly(await crypto.subtle.exportKey('jwk', kp.publicKey));
   const raw = await crypto.subtle.exportKey('pkcs8', kp.privateKey);
-  return {pub, chave: await wrapPriv(raw, pw), raw};
+  return {pub, chave: await wrapPriv(raw, pw)};
 }
 async function unlockPriv(chave, pw) {
   const k = await pwKey(pw, b64d(chave.salt), chave.iter);
@@ -1125,97 +1107,7 @@ async function aesDec(rawB64, ivB64, bytes) {
 }
 const b64Bytes = s => { const bin = atob(String(s).replace(/\s/g, '')); const a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; };
 async function sealJSON(pub, obj) { return seal(pub, JSON.stringify(obj)); }
-/* ---------- chave de dados do professor (LGPD) ----------
-   Cada professor tem um par de chaves só dele, gerado no próprio aparelho. A chave privada fica no perfil, cifrada
-   com a chave de login (que só a senha dele abre). Entregas, lista da turma e prorrogações são cifradas com a chave
-   pública dele: nem o gestor, nem quem tem acesso ao GitHub consegue ler. */
-let dkCache = null;
-async function dadosKey() {
-  const b = S.sess?.dk; if (!b) return null;
-  if (dkCache?.b !== b) dkCache = {b, k: await crypto.subtle.importKey('pkcs8', b64d(b), EC, false, ['deriveKey'])};
-  return dkCache.k;
-}
-// tenta abrir com a chave do professor; dados antigos podem estar com a chave do sistema
-async function unsealQual(box) {
-  if (!box) return null;
-  for (const [nome, kf] of [['dk', dadosKey], ['sis', sisKey]]) { const k = await kf(); if (!k) continue; try { return {v: await unseal(k, box), k: nome}; } catch {} }
-  return null;
-}
-async function unsealJSON(box) { const r = await unsealQual(box); if (!r) return null; try { return JSON.parse(r.v); } catch { return null; } }
-async function lePerfilRemoto() {
-  const u = S.conf?.usuarios?.[S.sess?.user]; if (!u?.perfil) return null;
-  return JSON.parse((await gh('/gists/' + u.perfil, {token:tokOf(S.sess.conta)})).data.files['perfil.json'].content) || {};
-}
-async function gravaPerfilCampos(campos) {
-  const u = S.conf.usuarios[S.sess.user], remote = await lePerfilRemoto() || {};
-  const novo = {...remote, ...campos, usuario:S.sess.user, atualizadoEm:new Date().toISOString()};
-  await gh('/gists/' + u.perfil, {method:'PATCH', token:tokOf(S.sess.conta), body:{files:{'perfil.json':{content:JSON.stringify(novo, null, 1)}}}});
-  S.perfil = {...(S.perfil || {}), ...campos}; S.perfilEtag = null;
-}
-async function novaChaveDados() {
-  const kp = await crypto.subtle.generateKey(EC, true, ['deriveKey']);
-  return {pub: pubOnly(await crypto.subtle.exportKey('jwk', kp.publicKey)), priv: b64e(await crypto.subtle.exportKey('pkcs8', kp.privateKey))};
-}
-// cria a chave de dados na primeira vez (só depois que o usuário definiu a própria senha)
-async function ensureChaveDados() {
-  if (!S.sess || S.sess.trocar || S.sess.dk || S.sess.dkFalhou) return;
-  const u = S.conf?.usuarios?.[S.sess.user]; if (!u?.pub || !u.perfil) return;
-  const remote = await lePerfilRemoto(); if (remote === null) return;
-  if (remote.dados?.pub) { S.sess.dkPendente = true; sessStore.set(S.sess); return; }   // criada em outro aparelho: precisa entrar de novo aqui
-  const k = await novaChaveDados();
-  await gravaPerfilCampos({dados:{pub:k.pub, box: await seal(u.pub, k.priv), rev:Date.now(), criadoEm:new Date().toISOString()}});
-  S.sess.dk = k.priv; S.sess.dkPub = k.pub; sessStore.set(S.sess);
-  if (S.onListChange) S.onListChange();
-}
-function baixarRecuperacao() {
-  if (!S.sess?.dk) return toast('Sua chave ainda não está liberada neste aparelho.', 'error');
-  if (!S.sess.lpk) return toast('Para gerar o arquivo completo, saia e entre novamente com sua senha.', 'error', 6000);
-  const u = S.conf?.usuarios?.[S.sess.user];
-  const arq = {app:APP, tipo:'chave-de-dados', versao:2, usuario:S.sess.user, nome:S.sess.nome, pub:S.sess.dkPub, priv:S.sess.dk, login:{pub:u?.pub, priv:S.sess.lpk}, geradoEm:new Date().toISOString(),
-    aviso:'Guarde este arquivo em local seguro e não o compartilhe: ele permite criar uma senha nova para sua conta (Esqueci minha senha) e ler as entregas dos seus alunos.'};
-  downloadBlob(new Blob([JSON.stringify(arq, null, 1)], {type:'application/json'}), `chave-recuperacao-${S.sess.user}.json`);
-  gravaPerfilCampos({dados:{...(S.perfil?.dados || {}), backupEm:new Date().toISOString()}}).then(() => { if (S.onListChange) S.onListChange(); }).catch(() => {});
-  toast('Arquivo de recuperação baixado. Guarde-o em local seguro (pendrive, nuvem pessoal).', 'success', 7000);
-}
-function chaveDadosDialog() {
-  const falhou = !!S.sess.dkFalhou;
-  modal({title:'Sua chave de proteção de dados', body:`
-    <p style="color:var(--text-2);margin-bottom:12px">As entregas dos seus alunos são cifradas com uma chave <b>só sua</b>, liberada pela sua senha. Nem a administração da plataforma consegue lê-las (LGPD).</p>
-    ${falhou ? `<div class="callout warn" style="margin-bottom:14px">${ic('alert')}<div><b>Sua chave de proteção não abriu com o acesso atual</b> (por exemplo, depois de uma redefinição de senha feita em versões anteriores). Importe seu <b>arquivo de recuperação</b> para voltar a ler as entregas protegidas. Se não tiver o arquivo, você pode criar uma chave nova — as entregas antigas protegidas continuarão ilegíveis (inclusive para você).</div></div>` : ''}
-    <div style="display:flex;gap:8px;flex-wrap:wrap">
-      ${S.sess.dk ? `<button class="btn primary" id="dkBaixar">${ic('download')} Baixar arquivo de recuperação</button>` : ''}
-      <label class="btn ${falhou ? 'primary' : ''}" style="cursor:pointer">${ic('upload')} Importar arquivo de recuperação<input type="file" id="dkArq" accept=".json,application/json" hidden></label>
-      ${falhou ? `<button class="btn danger-ghost" id="dkNova">${ic('refresh')} Criar chave nova</button>` : ''}
-    </div>
-    <p class="small muted" style="margin-top:12px">O arquivo de recuperação é a sua chave: com ele você cria uma senha nova se esquecer a atual (<b>Esqueci minha senha</b>, na tela de entrada). Guarde-o em local seguro e não o envie a ninguém — a administração não consegue redefinir sua senha.</p>`,
-    footer:`<button class="btn" data-close>Fechar</button>`,
-    onMount(m) {
-      const b = m.$('#dkBaixar'); if (b) b.onclick = baixarRecuperacao;
-      m.$('#dkArq').onchange = async ev => {
-        const f = ev.target.files[0]; if (!f) return;
-        try {
-          const j = JSON.parse(await f.text()); if (j.tipo !== 'chave-de-dados' || !j.priv || !j.pub) throw new Error('Arquivo de recuperação inválido.');
-          const remote = await lePerfilRemoto() || {}, conhecidas = [remote.dados?.pub?.x, ...(remote.dadosAntigas || []).map(x => x.pub?.x)].filter(Boolean);
-          if (conhecidas.length && !conhecidas.includes(j.pub.x)) throw new Error('Este arquivo é de outra chave (ou de outro usuário).');
-          await crypto.subtle.importKey('pkcs8', b64d(j.priv), EC, false, ['deriveKey']);
-          const u = S.conf.usuarios[S.sess.user], antigas = remote.dados?.pub && remote.dados.pub.x !== j.pub.x ? [...(remote.dadosAntigas || []), {pub:remote.dados.pub, ate:new Date().toISOString()}] : (remote.dadosAntigas || []);
-          await gravaPerfilCampos({dados:{pub:j.pub, box: await seal(u.pub, j.priv), rev:Date.now(), criadoEm:remote.dados?.criadoEm || new Date().toISOString(), backupEm:new Date().toISOString()}, dadosAntigas:antigas.filter(x => x.pub.x !== j.pub.x)});
-          S.sess.dk = j.priv; S.sess.dkPub = j.pub; S.sess.dkFalhou = false; S.sess.dkPendente = false; sessStore.set(S.sess); S.details = {};
-          m.close(); toast('Chave recuperada. As entregas protegidas voltaram a ficar legíveis.', 'success', 6000); route();
-        } catch (er) { toast(er.status ? friendlyError(er) : er.message, 'error', 6000); }
-      };
-      const nv = m.$('#dkNova'); if (nv) nv.onclick = async () => {
-        if (!await confirmDlg('Criar uma chave nova? As entregas protegidas com a chave antiga continuarão ilegíveis. As novas entregas poderão ser lidas normalmente.', {ok:'Criar chave nova', danger:true})) return;
-        try {
-          const remote = await lePerfilRemoto() || {}, k = await novaChaveDados(), u = S.conf.usuarios[S.sess.user];
-          await gravaPerfilCampos({dados:{pub:k.pub, box: await seal(u.pub, k.priv), rev:Date.now(), criadoEm:new Date().toISOString()}, dadosAntigas:[...(remote.dadosAntigas || []), ...(remote.dados?.pub ? [{pub:remote.dados.pub, ate:new Date().toISOString()}] : [])]});
-          S.sess.dk = k.priv; S.sess.dkPub = k.pub; S.sess.dkFalhou = false; sessStore.set(S.sess); S.details = {};
-          m.close(); toast('Chave nova criada. Baixe o arquivo de recuperação.', 'success', 6000); route();
-        } catch (er) { toast(friendlyError(er), 'error'); }
-      };
-    }});
-}
-window.chaveDadosDialog = chaveDadosDialog; window.baixarRecuperacao = baixarRecuperacao;
+async function unsealJSON(box) { const k = await sisKey(); if (!k || !box) return null; try { return JSON.parse(await unseal(k, box)); } catch { return null; } }
 function genPw() {
   const s = 'bcdfghjklmnprstvz', v = 'aeiou', r = rnd(12); let w = '';
   for (let i = 0; i < 3; i++) { w += (i ? '-' : '') + s[r[i * 3] % s.length].toUpperCase() + v[r[i * 3 + 1] % 5] + s[r[i * 3 + 2] % s.length] + v[r[i] % 5]; }
@@ -1363,8 +1255,8 @@ function registrar(c, acao) {
   if (c.log.length > 300) c.log = c.log.slice(-300);
 }
 function clearLocalData() {
-  ['list', 'meta', 'seen', 'unreadBy', 'conf', 'purged', 'agg'].forEach(k => store.del(k));
-  Object.assign(S, {perfil:null, perfilEtag:null, perfilSync:0, list:[], agg:{}, meta:{}, seen:{}, unreadBy:{}, details:{}, sync:{}, conf:null, cfg:null, sess:null, mustChange:null, ownerFilter:'__me'});
+  ['list', 'meta', 'seen', 'unreadBy', 'conf', 'purged'].forEach(k => store.del(k));
+  Object.assign(S, {perfil:null, perfilEtag:null, perfilSync:0, list:[], meta:{}, seen:{}, unreadBy:{}, details:{}, sync:{}, conf:null, cfg:null, sess:null, mustChange:null, ownerFilter:'__me'});
   updateBadges();
 }
 function logout(msg) {
@@ -1428,15 +1320,12 @@ async function doLogin(user, pw, keep) {
   const contas = {};
   for (const [cid, cf] of Object.entries(u.cofres || {})) contas[cid] = {token: await unseal(k.key, cf.box), login: conf.contas[cid]?.login || cid, versao: cf.versao};
   if (!contas[u.conta]) throw new Error('Seu acesso ainda não tem armazenamento configurado. Fale com o administrador.');
-  let dk = null, dkPub = null, dkFalhou = false;
-  if (!trocar) { try { const pr = JSON.parse((await gh('/gists/' + u.perfil, {token:contas[u.conta].token})).data.files['perfil.json'].content) || {};
-    if (pr.dados?.box) { try { dk = await unseal(k.key, pr.dados.box); dkPub = pr.dados.pub; } catch { dkFalhou = true; } } } catch {} }
   let pagesTok = null; if (u.papel === 'admin' && conf.pages?.cofres?.[user]) { try { pagesTok = await unseal(k.key, conf.pages.cofres[user]); } catch {} }
   let sis = null, sisFalhou = false; if (conf.sisPub && u.chaveSis) { try { sis = await unseal(k.key, u.chaveSis.box); } catch { sisFalhou = true; } }
-  const sess = {user, nome:u.nome, papel:u.papel, conta:u.conta, contas, keep, trocar, desde:Date.now(), sis, sisFalhou, pagesTok, dk, dkPub, dkFalhou, lpk: b64e(k.raw)};
+  const sess = {user, nome:u.nome, papel:u.papel, conta:u.conta, contas, keep, trocar, desde:Date.now(), sis, sisFalhou, pagesTok};
   clearLocalData(); sessStore.set(sess); S.conf = conf; store.set('conf', conf); applySession(sess);
   S.mustChange = trocar ? k.raw : null;
-  S.perfil = null; S.perfilEtag = null; loadPerfil().catch(() => {}); if (copiaLocalAtiva()) pedeArmazenamentoPersistente(); ensureLinkKeys().catch(() => {}).then(() => ensureInstituicoes()).catch(() => {}).then(() => ensureChaveSistema()).catch(() => {}).then(() => ensureIndicacao()).catch(() => {}).then(() => ensureChaveDados()).catch(() => {}).then(() => autoUpdatePublished());
+  S.perfil = null; S.perfilEtag = null; loadPerfil().catch(() => {}); ensureLinkKeys().catch(() => {}).then(() => ensureInstituicoes()).catch(() => {}).then(() => ensureChaveSistema()).catch(() => {}).then(() => ensureIndicacao()).catch(() => {}).then(() => autoUpdatePublished());
   return sess;
 }
 async function setOwnPassword(raw, newPw) {
@@ -1446,7 +1335,6 @@ async function setOwnPassword(raw, newPw) {
   await gh('/gists/' + u.perfil, {method:'PATCH', token:tokOf(S.sess.conta), body:{files:{'perfil.json':{content:JSON.stringify({...remote, usuario:S.sess.user, chave}, null, 1)}}}});
   S.perfilEtag = null;
   S.sess.trocar = false; sessStore.set(S.sess); S.mustChange = null;
-  ensureChaveDados().catch(() => {});
 }
 async function newUserRecord(conf, {user, nome, email, papel, conta, inst}, pw, trocar = true) {
   const keys = await makeKeys(pw);
@@ -1457,9 +1345,7 @@ async function newUserRecord(conf, {user, nome, email, papel, conta, inst}, pw, 
   const lista = (Array.isArray(inst) ? inst : [inst]).filter(k => k && instMap(conf)[k]);
   if (!lista.length) lista.push(instIdOf(null, conf));
   const chaveSis = conf.sisPub && S.sess?.sis ? {rev:conf.sisRev, box: await seal(keys.pub, S.sess.sis)} : undefined;
-  const rec = {nome, email, papel, conta, inst: lista[0], insts: lista, ativo:true, pub:keys.pub, chave:keys.chave, cofres, chaveSis, perfil:pg.id, perfilOwner:pg.owner.login, trocarSenha:trocar, criadoEm:new Date().toISOString()};
-  Object.defineProperty(rec, '_raw', {value:keys.raw, enumerable:false});   // não vai para a configuração
-  return rec;
+  return {nome, email, papel, conta, inst: lista[0], insts: lista, ativo:true, pub:keys.pub, chave:keys.chave, cofres, chaveSis, perfil:pg.id, perfilOwner:pg.owner.login, trocarSenha:trocar, criadoEm:new Date().toISOString()};
 }
 function sourceWithBoot(boot) {
   return APP_SOURCE.replace(/(<script id="ea-boot" type="application\/json">)[^<]*(<\/script>)/, (_, a, b) => a + JSON.stringify(boot).replace(/</g, '\\u003c') + b);
@@ -1578,8 +1464,7 @@ function listItem(g, cid) {
   return {id:g.id, conta:cid, owner, titulo: mt?.titulo || (i > 0 ? rest.slice(0, i) : rest), turma: mt?.turma ?? (i > 0 ? rest.slice(i + 3) : ''),
     entregas:Object.keys(g.files).filter(n => n.startsWith('entrega_')), trunc:!!g.truncated, updated:g.updated_at, created:g.created_at};
 }
-// LGPD: cada um vê só as próprias atividades — o gestor também (atividades antigas sem dono são do gestor)
-const canSee = it => it.owner === S.sess.user || (!it.owner && isAdmin());
+const canSee = it => isAdmin() || it.owner === S.sess.user;
 // pedidos de cadastro feitos por professores convidados (Gists "[EA-pedido] usuario")
 const TAG_PED = '[EA-pedido]';
 function notaPedido(g, cid) {
@@ -1631,12 +1516,6 @@ async function syncList(force) {
         if (!items) continue;
       }
       changed = true;
-      // gestor: só números por professor (quantas atividades/entregas, por mês) — sem título nem conteúdo
-      if (isAdmin()) {
-        if (full && !capped) Object.keys(S.agg).forEach(k => { if (S.agg[k].c === cid) delete S.agg[k]; });
-        items.forEach(it => { const m = {}; it.entregas.forEach(n => { const d = new Date(tsFromName(n)), k = d.getFullYear() * 12 + d.getMonth(); m[k] = (m[k] || 0) + 1; }); S.agg[it.id] = {o:it.owner || null, c:cid, n:it.entregas.length, m}; });
-        store.set('agg', S.agg);
-      }
       // com a listagem completa, some da lista o que não existe mais; se a conta passou do limite da API, mantém o que já se conhecia
       if (full && !capped) Object.keys(map).forEach(k => { if (map[k].conta === cid) delete map[k]; });
       items.filter(canSee).forEach(it => {
@@ -1670,51 +1549,17 @@ function onNew(novas) {
 const decCache = new Map();
 async function decryptActivity(d) {
   for (const e of d.entregas) {
-    if (!e.enc) { e._k = 'texto'; continue; }   // entrega antiga, sem cifra
+    if (!e.enc) continue;
     const ck = e._file + '|' + e.enc.iv;
-    let c = decCache.get(ck);
-    if (!c) { const r = await unsealQual(e.enc); if (r) { try { c = {p: JSON.parse(r.v), k: r.k}; decCache.set(ck, c); } catch {} } }
+    let p = decCache.get(ck);
+    if (!p) { p = await unsealJSON(e.enc); if (p) decCache.set(ck, p); }
     const {_file, _g, _reenvio, _substituida, ...raw} = e;
-    if (c) Object.assign(e, c.p, {_raw: raw, _prot: true, _k: c.k});
+    if (p) Object.assign(e, p, {_raw: raw, _prot: true});
     else Object.assign(e, {_raw: raw, _prot: true, _locked: true, nome: 'Entrega protegida', protocolo: '—', arquivos: []});
   }
-  d.alunosK = null;
-  if (d.atv.alunosEnc) { const r = await unsealQual(d.atv.alunosEnc); d.alunosK = r?.k || null; try { d.alunos = r ? JSON.parse(r.v) : []; } catch { d.alunos = []; } }
-  else { d.alunos = d.atv.alunos || []; if (d.alunos.length) d.alunosK = 'texto'; }
-  d.extRot = {}; d.extK = {};
-  for (const [h, x] of Object.entries(d.atv.extensoes || {})) { const r = x.rot ? await unsealQual(x.rot) : null; d.extK[h] = r?.k || null; try { d.extRot[h] = r ? JSON.parse(r.v) : (x.rot ? '(protegido)' : ''); } catch { d.extRot[h] = '(protegido)'; } }
-}
-// recifra para a chave do professor tudo que ainda estiver em texto ou com a chave do sistema (dados anteriores à versão 5.9)
-async function migraParaProfessor(id, d, g) {
-  const pub = S.sess?.dkPub; if (!pub || !isMine(itemOf(id)) || (S.migrando ||= {})[id]) return false;
-  const velhas = d.entregas.filter(e => !e._locked && (e._k === 'texto' || e._k === 'sis'));
-  const atvVelha = d.atv.pub?.x !== pub.x || d.alunosK === 'sis' || d.alunosK === 'texto' || Object.values(d.extK || {}).some(k => k === 'sis');
-  if (!velhas.length && !atvVelha) return false;
-  S.migrando[id] = true;
-  try {
-    const files = {};
-    if (atvVelha) {
-      const {alunos, ...base} = JSON.parse(g.files['atividade.json'].content);
-      const atv = {...base, pub};
-      if (d.alunos?.length && d.alunosK) atv.alunosEnc = await sealJSON(pub, d.alunos);
-      if (atv.extensoes) for (const [h, x] of Object.entries(atv.extensoes)) if (d.extK[h] === 'sis') atv.extensoes[h] = {...x, rot: await sealJSON(pub, d.extRot[h])};
-      files['atividade.json'] = {content: JSON.stringify(atv, null, 2)};
-    }
-    const anexos = [];
-    for (const e of velhas) {
-      const out = {v:2, id:e.id, enviadoEm:e.enviadoEm, atrasado:!!e.atrasado, prorrogado:!!e.prorrogado, anexoGist:e.anexoGist || null,
-        mh: e.mh || await alunoHash(id, alunoKey(e.matricula, e.nome)), ph: e.ph || (e.protocolo && e.protocolo !== '—' ? await protoHash(e.protocolo) : undefined),
-        enc: await sealJSON(pub, {nome:e.nome, matricula:e.matricula, email:e.email, link:e.link, comentario:e.comentario, protocolo:e.protocolo, arquivos:e.arquivos, fk:e.fk})};
-      if (e.removidoEm) out.removidoEm = e.removidoEm;
-      files[e._file] = {content: JSON.stringify(out, null, 2)};
-      if (e._k === 'texto' && e.anexoGist) anexos.push(e);
-    }
-    await gh('/gists/' + id, {method:'PATCH', token:tokG(id), body:{files}});
-    // anexos antigos levavam nome do aluno na descrição e no meta.json
-    for (const e of anexos) gh('/gists/' + e.anexoGist, {method:'PATCH', token:tokG(id), body:{description:`${TAG_ANX} ${e.id}`, files:{'meta.json':{content:JSON.stringify({atividade:id, entrega:e.id, protegida:true})}}}}).catch(() => {});
-    if (S.details[id]) S.details[id].etag = null;
-    return true;
-  } catch { return false; } finally { delete S.migrando[id]; }
+  d.alunos = d.atv.alunosEnc ? (await unsealJSON(d.atv.alunosEnc) || []) : (d.atv.alunos || []);
+  d.extRot = {};
+  for (const [h, x] of Object.entries(d.atv.extensoes || {})) d.extRot[h] = x.rot ? (await unsealJSON(x.rot)) || '(protegido)' : '';
 }
 const metaOf = d => ({titulo:d.atv.titulo, turma:d.atv.turma, prazo:d.atv.prazo, aberta:d.atv.aberta, aceitarAtrasados:d.atv.aceitarAtrasados, abreEm:d.atv.abreEm || null, ret:retDias(d.atv), dono:d.atv.professorUser || null, instituicaoId:d.atv.instituicaoId || null});
 const OWNER_RE = /^\[EA(?::[a-z0-9._-]+)?\] /;
@@ -1743,10 +1588,12 @@ async function loadDetail(id, {force} = {}) {
   S.details[id] = {d, etag:r.etag};
   S.meta[id] = metaOf(d); store.set('meta', S.meta);
   syncItemFromDetail(id, d, r.data);
-  if (copiaLocalAtiva() && isMine(itemOf(id))) setTimeout(() => guardaAtividadeLocal(id).catch(() => {}), 1500);
-  if (d.atv.ia && isMine(itemOf(id))) importaIA(id).then(n => { if (n && S.currentDetail === id) { refreshDetail(id, true).then(() => paintDetail(id)).catch(() => {}); } }).catch(() => {});
-  // o dono recifra para a própria chave o que for anterior à proteção por professor (só ele consegue)
-  if (S.sess?.dkPub && isMine(itemOf(id))) migraParaProfessor(id, d, r.data).then(ok => { if (ok && S.currentDetail === id) refreshDetail(id, true); }).catch(() => {});
+  // atividades criadas antes da proteção passam a receber entregas cifradas assim que o dono ou um administrador as abre
+  if (S.conf?.sisPub && !d.atv.pub && d.atv.titulo && (isAdmin() || isMine(itemOf(id)))) {
+    const atv = {...d.atv, pub:S.conf.sisPub};
+    gh('/gists/' + id, {method:'PATCH', token:tokG(id), body:{files:{'atividade.json':{content:JSON.stringify(atv, null, 2)}}}})
+      .then(() => { d.atv.pub = atv.pub; if (S.details[id]) S.details[id].etag = null; }).catch(() => {});
+  }
   return {changed:true, d, prev:c?.d};
 }
 async function refreshDetail(id, silent) {
@@ -2034,7 +1881,6 @@ function authLayout(title, lead, form) {
         <div class="feat">${ic('award')}<div><b>Avaliação</b><small>Nota e devolutiva por protocolo</small></div></div>
         <div class="feat">${ic('phone')}<div><b>Vira app</b><small>Instale no celular e no PC</small></div></div>
       </div>
-      <div style="margin-top:18px">${seloLGPD('Dados protegidos com criptografia · LGPD')}</div>
     </section>
     <section class="setup-side">${form}</section></div>`;
 }
@@ -2084,16 +1930,14 @@ function viewInstall() {
       const sisK = await novaChaveSistema(); conf.sisPub = sisK.pub; conf.sisRev = Date.now();
       S.sess = {contas:{[login]:{token, login, versao:1}}, sis:sisK.priv}; S.cfg = {token};
       conf.usuarios[user] = await newUserRecord(conf, {user, nome, email:'', papel:'admin', conta:login, inst:INST_PADRAO}, pw, false);
-      const lpkAdm = b64e(conf.usuarios[user]._raw);
       busy(btn, true, 'Salvando configuração…');
       const cg = (await gh('/gists', {method:'POST', token, body:{description:`[EA-config] ${inst}`, public:false, files:{'config.json':{content:JSON.stringify(conf, null, 1)}}}})).data;
       BOOT = {cfg:cg.id, owner:login, inst}; store.set('boot', BOOT);
-      const sess = {user, nome, papel:'admin', conta:login, contas:{[login]:{token, login, versao:1}}, keep:true, desde:Date.now(), sis:sisK.priv, lpk:lpkAdm};
+      const sess = {user, nome, papel:'admin', conta:login, contas:{[login]:{token, login, versao:1}}, keep:true, desde:Date.now(), sis:sisK.priv};
       sessStore.set(sess); S.conf = conf; applySession(sess);
       busy(btn, true, 'Publicando o app…');
       const url = await publishApp();
       await ensureIndicacao().catch(() => {});
-      await ensureChaveDados().catch(() => {});
       store.del('cfg');
       startPolling(); history.replaceState(null, '', '#/admin/professores'); route();
       modal({title:'Sistema instalado!', body:`<p style="color:var(--text-2);margin-bottom:14px">Este é o endereço oficial da plataforma. Envie aos professores junto com o usuário e senha de cada um (você os cadastra em <b>Administração → Professores</b>).</p>
@@ -2117,7 +1961,7 @@ function viewLogin() {
       ${pwField('lPw', 'Senha')}
       <label class="check" style="margin-bottom:18px;background:none;border:0;padding:0"><input type="checkbox" id="lKeep" checked><span>Manter conectado neste dispositivo</span></label>
       <button class="btn primary lg block" id="lBtn" type="submit">${ic('key')} Entrar</button>
-      <p style="text-align:center;margin-top:12px"><a href="#/recuperar" class="small" style="font-weight:600">Esqueci minha senha</a></p>
+      <p class="small muted" style="margin-top:16px;text-align:center">Esqueceu a senha? Peça ao administrador para redefini-la.</p>
       ${$('#ea-boot')?.textContent.includes('cfg') ? '' : `<p class="small" style="margin-top:6px;text-align:center"><a href="#" id="lSwitch">Conectar a outro sistema</a></p>`}
     </form>`);
   bindEyes();
@@ -2235,13 +2079,6 @@ function pendencias() {
   return out.sort((a, b) => a.p - b.p);
 }
 // aviso do período de teste / assinatura no painel do próprio professor
-// estado da chave de dados do professor
-function avisoChave() {
-  if (S.sess?.dkFalhou) return `<div class="callout danger" style="margin-bottom:18px;align-items:center">${ic('key')}<div style="flex:1"><b>As entregas protegidas estão bloqueadas neste acesso.</b> Importe seu arquivo de recuperação para voltar a lê-las.</div><button class="btn sm primary" onclick="chaveDadosDialog()">Recuperar acesso</button></div>`;
-  if (S.sess?.dkPendente) return `<div class="callout warn" style="margin-bottom:18px;align-items:center">${ic('key')}<div style="flex:1"><b>Entre novamente neste aparelho</b> para liberar sua chave de proteção de dados.</div><button class="btn sm primary" onclick="logout()">Sair e entrar</button></div>`;
-  if (S.sess?.dk && !S.perfil?.dados?.backupEm && S.perfil) return `<div class="callout info" style="margin-bottom:18px;align-items:center">${ic('lock')}<div style="flex:1"><b>Baixe seu arquivo de recuperação.</b> Só com ele você consegue criar uma senha nova se esquecer a atual — por proteção de dados, a administração não redefine senhas.</div><button class="btn sm primary" onclick="baixarRecuperacao()">Baixar</button></div>`;
-  return '';
-}
 function avisoPlano() {
   const u = S.conf?.usuarios?.[S.sess?.user], i = planoInfo(u); if (!i) return '';
   const pc = planoConf(), preco = precoTxt(u.plano.preco ?? pc.preco);
@@ -2286,7 +2123,6 @@ function paintPainel() {
         ${planoConf().ativo && !empty ? `<button class="btn lg" onclick="indicarDialog()" title="Envie o sistema para outros professores">${ic('gift')} Indicar</button>` : ''}
       </div>
     </section>
-    ${avisoChave()}
     ${avisoPlano()}
     ${isAdmin() && !S.conf?.linkBase && appBase() ? `<div class="callout warn" style="margin-bottom:18px;align-items:center">${ic('globe')}<div style="flex:1"><b>Os links ainda abrem uma página de aviso em inglês</b> (“One more step”) antes do sistema. Ative o link direto para alunos e professores entrarem sem esse passo.</div><button class="btn sm primary" onclick="pagesDialog()">Ativar link direto</button></div>` : ''}
     ${(S.conf?.usuarios?.[S.sess.user]?.nome || '').includes('@') ? `<div class="callout warn" style="margin-bottom:18px;align-items:center">${ic('users')}<div style="flex:1"><b>Seu nome está cadastrado como e-mail.</b> ${isAdmin() ? 'Corrija para ser chamado(a) pelo nome em todo o sistema e nas mensagens aos alunos.' : 'Peça ao administrador para corrigir seu cadastro.'}</div>${isAdmin() ? '<button class="btn sm primary" id="hNome">Corrigir meu nome</button>' : ''}</div>` : ''}
@@ -2319,7 +2155,6 @@ function paintPainel() {
           </div>`).join('') : `<div class="empty" style="padding:32px 20px"><div class="empty-ic">${ic('inbox')}</div><h3>Nenhuma entrega ainda</h3><p>Assim que um aluno enviar, ela aparece aqui com aviso sonoro.</p></div>`}
       </section>
     </div>
-    <div style="margin:0 0 16px">${seloLGPD('Os dados dos seus alunos são criptografados com a sua chave — nem a administração tem acesso')}</div>
     <section class="card" style="margin-top:20px">
       <div class="card-head"><h3>${ic('folder')} Suas atividades</h3><a class="btn sm ghost" href="#/atividades">Ver todas ${ic('chevron')}</a></div>
       <div class="home-atvs">${[...L].sort((a, b) => new Date(b.updated) - new Date(a.updated)).slice(0, 6).map(it => {
@@ -2349,8 +2184,8 @@ function paintAtividades() {
   if (!location.hash.startsWith('#/atividades')) return;
   const q = norm(S.filter);
   const of = S.ownerFilter || '__me';
-  // LGPD: todos, inclusive o gestor, veem só as próprias atividades
-  const minhasInsts = userInsts(S.sess.user), base = of.startsWith('inst:') ? S.list.filter(i => itemInst(i) === of.slice(5)) : S.list;
+  const minhasInsts = !isAdmin() ? userInsts(S.sess.user) : [];
+  const base = !isAdmin() ? (of.startsWith('inst:') ? S.list.filter(i => itemInst(i) === of.slice(5)) : S.list) : of === '__all' ? S.list : of === '__me' ? mine() : of.startsWith('inst:') ? S.list.filter(i => itemInst(i) === of.slice(5)) : S.list.filter(i => i.owner === of);
   const list = [...base].sort((a, b) => new Date(b.created) - new Date(a.created)).filter(it => {
     const m = S.meta[it.id];
     if (q && !norm(it.titulo + ' ' + it.turma).includes(q)) return false;
@@ -2362,7 +2197,7 @@ function paintAtividades() {
   viewHTML(`
     <div class="toolbar">
       <div class="search">${ic('search')}<input class="input" id="atvSearch" placeholder="Buscar por título ou turma…" value="${esc(S.filter)}"></div>
-      ${minhasInsts.length > 1 ? `<select class="input" id="ownSel" style="width:auto;min-width:200px"><option value="__me">Todas as minhas instituições</option>${minhasInsts.map(k => `<option value="inst:${esc(k)}" ${of === 'inst:' + k ? 'selected' : ''}>${esc(instNome(k))}</option>`).join('')}</select>` : ''}
+      ${isAdmin() ? `<select class="input" id="ownSel" style="width:auto;min-width:200px"><option value="__me" ${of === '__me' ? 'selected' : ''}>Minhas atividades</option><option value="__all" ${of === '__all' ? 'selected' : ''}>Todos os professores</option>${multiInst() ? `<optgroup label="Por instituição">${Object.entries(instMap()).sort((a, b) => a[1].nome.localeCompare(b[1].nome)).map(([k, i]) => `<option value="inst:${esc(k)}" ${of === 'inst:' + k ? 'selected' : ''}>${esc(i.nome)}</option>`).join('')}</optgroup><optgroup label="Por professor">` : ''}${Object.entries(S.conf?.usuarios || {}).filter(([k]) => k !== S.sess.user).sort((a, b) => a[1].nome.localeCompare(b[1].nome)).map(([k, u]) => `<option value="${esc(k)}" ${of === k ? 'selected' : ''}>${esc(u.nome)}</option>`).join('')}${[...new Set(S.list.map(i => i.owner).filter(o => o && !S.conf?.usuarios?.[o]))].map(o => `<option value="${esc(o)}" ${of === o ? 'selected' : ''}>${esc(o)} (removido)</option>`).join('')}${multiInst() ? '</optgroup>' : ''}</select>` : minhasInsts.length > 1 ? `<select class="input" id="ownSel" style="width:auto;min-width:200px"><option value="__me">Todas as minhas instituições</option>${minhasInsts.map(k => `<option value="inst:${esc(k)}" ${of === 'inst:' + k ? 'selected' : ''}>${esc(instNome(k))}</option>`).join('')}</select>` : ''}
       <div class="seg" id="atvSeg">${['todas', 'abertas', 'encerradas'].map(k => `<button data-k="${k}" class="${S.atvFilter === k ? 'on' : ''}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>
       <a class="btn" href="#/boletim">${ic('sheet')}<span class="hide-m">Boletim</span></a>
       <a class="btn primary hide-m" href="#/nova">${ic('plus')} Nova atividade</a>
@@ -2380,166 +2215,6 @@ function paintAtividades() {
   if (prevFocus === 'atvSearch') { si.focus(); si.setSelectionRange(si.value.length, si.value.length); }
   $$('#atvSeg button').forEach(b => b.onclick = () => { S.atvFilter = b.dataset.k; paintAtividades(); });
   const os = $('#ownSel'); if (os) os.onchange = () => { S.ownerFilter = os.value; paintAtividades(); };
-}
-
-/* =========================================================
-   CORREÇÃO POR IA — integração com o Cátedra
-   O professor escolhe, por atividade, se corrige ele mesmo ou se a IA do Cátedra corrige. Com a IA, a configuração
-   (modelo, tema, critérios, rigor) fica no servidor do Cátedra; quando o aluno envia, a página dele extrai o texto
-   (PDF, Word, TXT) ou as fotos e pede a correção — mesmo fluxo e mesmas funções de correção do Cátedra.
-   O servidor não guarda o trabalho, só o resultado, até o app do professor importá-lo.
-   ========================================================= */
-const CAT = {"MODELOS": {"redacao_enem": {"nome": "Redação dissertativa-argumentativa (modelo ENEM, 5 competências)", "subtipo": "redacao", "genero": "texto dissertativo-argumentativo em prosa", "politicaTema": "zerar", "limiteFuga": 0, "limiteTangencia": 40, "exigirGenero": true, "rigor": "rigoroso", "criterios": [["Competência 1 — Norma padrão da língua", 2, "10: no máximo 1 ou 2 desvios leves e estrutura sintática excelente; 8: poucos desvios e boa estrutura sintática; 6: desvios medianos e estrutura regular; 4: muitos desvios e estrutura deficitária; 2: desvios graves e frequentes; 0: desconhecimento da norma. Considere ortografia, acentuação, concordância, regência, crase, pontuação, paralelismo e registro formal (sem marcas de oralidade)."], ["Competência 2 — Tema, tipo textual e repertório", 2, "10: desenvolve plenamente o recorte do tema, com tipo dissertativo-argumentativo consolidado e repertório sociocultural legitimado, pertinente e produtivo (articulado à argumentação); 8: bom desenvolvimento do tema e repertório pertinente; 6: desenvolvimento mediano, repertório previsível ou pouco articulado; 4: desenvolvimento insuficiente ou apoiado em cópia dos textos motivadores; 2: tangencia o tema ou mistura outro tipo textual; 0: fuga ao tema ou não atende ao tipo dissertativo-argumentativo."], ["Competência 3 — Seleção e organização dos argumentos", 2, "10: projeto de texto estratégico, tese clara e argumentos consistentes, bem selecionados, desenvolvidos e relacionados entre si; 8: organizado, com poucas falhas no desenvolvimento; 6: argumentos pouco desenvolvidos ou limitados aos textos de apoio; 4: informações desorganizadas ou contraditórias; 2: argumentos pouco relacionados ao tema; 0: não defende ponto de vista."], ["Competência 4 — Coesão textual", 2, "10: articula muito bem as partes do texto, com repertório diversificado de recursos coesivos (conectivos, retomadas pronominais e lexicais, sinônimos, elipses) entre e dentro dos parágrafos, sem inadequações; 8: boa articulação, poucas inadequações; 6: articulação mediana, com repetições ou conectivos inadequados; 4: insuficiente, muitas repetições e inadequações; 2: precária; 0: não articula as informações."], ["Competência 5 — Proposta de intervenção", 2, "10: proposta completa e detalhada, articulada à discussão, com os cinco elementos — agente, ação, modo/meio, finalidade/efeito e detalhamento — respeitando os direitos humanos; 8: bem elaborada (quatro elementos); 6: mediana (três elementos); 4: insuficiente (dois elementos); 2: vaga ou precária (um elemento); 0: ausente, desconectada do tema ou que desrespeite os direitos humanos."]], "instrucoes": "Corrija como um avaliador experiente de redações do ENEM. Antes de tudo, verifique se o texto enfrenta o RECORTE ESPECÍFICO do tema (e não apenas o assunto geral). Enquadre cada competência no nível descrito (0, 2, 4, 6, 8 ou 10) e cite o trecho que justifica. Trechos copiados dos textos motivadores não contam como produção do aluno. Textos muito curtos (até cerca de 7 linhas) são insuficientes. Seja rigoroso e coerente: a mesma falha deve gerar o mesmo desconto."}, "artigo": {"nome": "Artigo científico (ABNT)", "subtipo": "artigo", "genero": "artigo científico", "politicaTema": "limitar", "limiteFuga": 20, "limiteTangencia": 60, "exigirGenero": true, "rigor": "rigoroso", "normas": "ABNT", "minReferencias": 5, "secoes": "Resumo, Introdução, Metodologia, Resultados, Conclusão, Referências", "criterios": [["Estrutura e resumo", 1.5, "10: resumo com objetivo, método, resultados e conclusão + palavras-chave; todas as seções presentes e proporcionais; 6: seções presentes, mas resumo incompleto ou seções desequilibradas; 2: faltam seções essenciais; 0: não segue a estrutura de artigo."], ["Problema, objetivos e justificativa", 1.5, "10: problema de pesquisa claro, objetivos coerentes e verificáveis, justificativa relevante; 6: problema ou objetivos vagos; 2: ausentes ou desconexos do tema."], ["Fundamentação teórica", 2, "10: diálogo crítico com autores pertinentes e atualizados, conceitos bem definidos; 6: revisão descritiva, pouco crítica ou com fontes frágeis; 2: fundamentação ausente ou inadequada."], ["Metodologia", 2, "10: tipo de pesquisa, procedimentos, instrumentos, amostra e análise descritos de forma replicável e coerente com os objetivos; 6: método descrito de forma incompleta; 2: método ausente ou incoerente."], ["Resultados, discussão e conclusão", 2, "10: resultados apresentados com clareza, discutidos à luz da teoria, conclusão responde ao problema; 6: discussão superficial ou conclusão genérica; 2: conclusão não decorre dos resultados."], ["Linguagem científica e normas ABNT", 1, "10: linguagem impessoal, precisa e correta; citações (NBR 10520) e referências (NBR 6023) corretas; 6: falhas pontuais de linguagem ou formatação; 2: muitas falhas, citações sem referência."]], "instrucoes": "Avalie como um parecerista de periódico acadêmico. Verifique se o artigo trata do tema proposto e se há coerência entre problema, objetivos, método, resultados e conclusão. Aponte citações sem referência e referências fora da ABNT. Cite trechos que justificam cada nota."}, "resenha": {"nome": "Resenha crítica", "subtipo": "resenha", "genero": "resenha crítica", "politicaTema": "zerar", "limiteFuga": 0, "limiteTangencia": 50, "exigirGenero": true, "rigor": "moderado", "criterios": [["Apresentação da obra", 1.5, "10: referência completa da obra, credenciais do autor, contexto e objetivo da obra; 6: apresentação incompleta; 2: ausente."], ["Síntese fiel do conteúdo", 2.5, "10: resume com fidelidade a ideia central e a organização da obra, sem distorções; 6: síntese parcial ou com imprecisões; 2: síntese incorreta ou ausente."], ["Análise crítica fundamentada", 3, "10: avalia pontos fortes e limitações com argumentos e exemplos da obra, dialogando com outras referências; 6: crítica superficial ou opinativa sem fundamentação; 2: apenas resumo, sem crítica."], ["Posicionamento e recomendação", 1.5, "10: posicionamento claro e coerente com a análise, indicando público e relevância; 6: posicionamento vago; 2: ausente."], ["Coesão, coerência e norma culta", 1.5, "10: texto bem articulado e correto; 6: falhas pontuais; 2: muitos problemas de articulação e de norma."]], "instrucoes": "Verifique se a resenha trata da obra indicada no tema. Diferencie resumo de crítica: um texto que apenas resume a obra não atende ao gênero resenha crítica. Cite trechos que justificam cada nota."}, "estudo_caso": {"nome": "Estudo de caso", "subtipo": "estudo_caso", "genero": "estudo de caso (análise aplicada)", "politicaTema": "limitar", "limiteFuga": 20, "limiteTangencia": 60, "exigirGenero": false, "rigor": "moderado", "criterios": [["Compreensão do caso", 2, "10: identifica corretamente os fatos, atores e o problema central do caso; 6: compreensão parcial; 2: compreensão equivocada."], ["Aplicação dos conceitos da disciplina", 3, "10: aplica corretamente os conceitos/teorias pertinentes ao caso, com precisão técnica; 6: aplicação genérica ou com imprecisões; 2: conceitos ausentes ou errados."], ["Análise e diagnóstico", 2.5, "10: análise profunda, causas e consequências bem relacionadas; 6: análise superficial; 2: apenas descreve o caso."], ["Soluções e recomendações", 1.5, "10: propostas viáveis, justificadas e coerentes com o diagnóstico; 6: propostas genéricas; 2: ausentes."], ["Clareza, coesão e norma culta", 1, "10: texto claro, articulado e correto; 6: falhas pontuais; 2: muitos problemas."]], "instrucoes": "Verifique se a análise trata do caso apresentado no enunciado. Valorize a aplicação correta dos conceitos da disciplina e desconte afirmações tecnicamente incorretas. Cite trechos que justificam cada nota."}, "relatorio": {"nome": "Relatório técnico / de atividade", "subtipo": "relatorio", "genero": "relatório técnico", "politicaTema": "limitar", "limiteFuga": 20, "limiteTangencia": 60, "exigirGenero": false, "rigor": "moderado", "secoes": "Introdução, Objetivos, Metodologia, Resultados, Conclusão", "criterios": [["Estrutura do relatório", 1.5, "10: todas as seções presentes e bem delimitadas; 6: seções incompletas; 2: estrutura ausente."], ["Descrição dos procedimentos", 2.5, "10: procedimentos, materiais e condições descritos com precisão e reprodutibilidade; 6: descrição incompleta; 2: vaga."], ["Resultados e análise", 3, "10: dados apresentados com clareza (tabelas/figuras), interpretados corretamente e comparados ao esperado; 6: análise superficial; 2: sem análise."], ["Conclusão", 1.5, "10: conclui com base nos resultados e responde aos objetivos; 6: conclusão genérica; 2: ausente."], ["Linguagem técnica e norma", 1.5, "10: linguagem objetiva, impessoal e correta; 6: falhas pontuais; 2: muitos problemas."]], "instrucoes": "Verifique se o relatório trata da atividade/experimento proposto no enunciado. Desconte dados sem análise e conclusões que não decorrem dos resultados. Cite trechos que justificam cada nota."}}, "CRIT": {"redacao": [["Domínio da norma culta", 2, "Gramática, ortografia, pontuação, concordância e regência"], ["Compreensão do tema e do gênero", 2, "Adequação ao tema proposto e ao tipo textual dissertativo-argumentativo"], ["Argumentação e repertório", 2, "Seleção, organização e consistência dos argumentos; uso de repertório pertinente"], ["Coesão e coerência", 2, "Articulação entre ideias e parágrafos; uso adequado de conectivos"], ["Conclusão / proposta", 2, "Fechamento consistente, com proposta ou síntese coerente com a argumentação"]], "artigo": [["Estrutura acadêmica", 2, "Resumo, introdução, desenvolvimento/metodologia, resultados/discussão e conclusão"], ["Fundamentação teórica", 2.5, "Uso pertinente e crítico de autores e conceitos da área"], ["Metodologia e rigor", 2, "Clareza do método e coerência com objetivos e problema de pesquisa"], ["Linguagem científica", 1.5, "Impessoalidade, precisão, clareza e fluidez"], ["Citações e referências", 2, "Citações e lista de referências conforme a norma exigida"]], "resenha": [["Apresentação da obra", 2, "Identificação e contextualização da obra e do autor"], ["Síntese do conteúdo", 2.5, "Resumo fiel das ideias principais"], ["Análise crítica", 3, "Posicionamento fundamentado, pontos fortes e limitações da obra"], ["Linguagem e norma culta", 1.5, "Clareza e correção gramatical"], ["Formatação e referências", 1, "Normas e referência da obra"]], "relatorio": [["Estrutura do relatório", 2, "Introdução, objetivos, desenvolvimento, resultados e conclusão"], ["Descrição e precisão técnica", 3, "Detalhamento correto dos procedimentos e dados"], ["Análise dos resultados", 3, "Interpretação fundamentada dos resultados"], ["Clareza e linguagem", 1, "Objetividade e correção"], ["Normas e referências", 1, "Formatação e referências"]], "ensaio": [["Tese e originalidade", 2.5, "Clareza e originalidade da ideia central"], ["Argumentação", 3, "Profundidade e consistência"], ["Fundamentação", 2, "Diálogo com autores e conceitos"], ["Coesão e estilo", 1.5, "Fluidez e organização"], ["Norma culta", 1, "Correção gramatical"]], "estudo_caso": [["Compreensão do caso", 2, "Identificação dos fatos e do problema central"], ["Aplicação de conceitos", 3, "Uso correto da teoria para analisar o caso"], ["Análise e diagnóstico", 2.5, "Profundidade da análise"], ["Soluções / recomendações", 1.5, "Propostas viáveis e justificadas"], ["Clareza e organização", 1, "Estrutura e linguagem"]], "outro": [["Atendimento ao enunciado", 3, "Cumpre o que foi solicitado"], ["Domínio do conteúdo", 3, "Uso correto dos conceitos"], ["Organização e clareza", 2, "Estrutura lógica e linguagem clara"], ["Norma culta e formatação", 2, "Correção e apresentação"]]}, "SUB": {"redacao": "Redação", "artigo": "Artigo científico", "resenha": "Resenha", "relatorio": "Relatório", "ensaio": "Ensaio", "estudo_caso": "Estudo de caso", "outro": "Outro trabalho"}, "RIG": {"flexivel": "FLEXÍVEL: seja encorajador, valorize o esforço e desconte apenas falhas relevantes.", "moderado": "MODERADO: avaliação equilibrada, típica de graduação.", "rigoroso": "RIGOROSO: padrão de banca/pós-graduação; desconte toda falha de conteúdo, forma e norma."}};
-const CAT_API_PADRAO = 'https://catedra-api.peixoto-adm85.workers.dev';
-const verNumCat = v => { const m = String(v || '').match(/^(\d+)\.(\d+)\.(\d+)-(\d+)$/); return m ? ((+m[1] * 100 + +m[2]) * 100 + +m[3]) * 1000 + +m[4] : 0; };
-const catApi = () => String(S.conf?.catedraApi || CAT_API_PADRAO).replace(/\/+$/, '');
-const CAT_RIGOR_NOME = {flexivel:'Flexível', moderado:'Moderado', rigoroso:'Rigoroso'};
-const Cat = {s:null};
-async function catFetch(api, path, body, token) {
-  let r;
-  try { r = await fetch(api + path, {method: body ? 'POST' : 'GET', cache:'no-store', headers:{...(body ? {'content-type':'application/json'} : {}), ...(token ? {authorization:'Bearer ' + token} : {})}, body: body ? JSON.stringify(body) : undefined}); }
-  catch { throw new ApiError(0, 'Não foi possível falar com o servidor de correção (Cátedra). Verifique a internet.'); }
-  let j = {}; try { j = await r.json(); } catch {}
-  if (!r.ok) { const e = new ApiError(r.status, j.erro || `Erro ${r.status} no servidor de correção`); e.retryAfter = +r.headers.get('Retry-After') || j.retryAfter || 0; throw e; }
-  return j;
-}
-async function catCarrega() {
-  if (Cat.s) return Cat.s;
-  const c = S.perfil?.catedra; if (!c?.box || !S.sess?.dk) return null;
-  const d = await unsealJSON(c.box); if (!d) return null;
-  Cat.s = {api:c.api, email:c.email, nome:c.nome, ...d}; return Cat.s;
-}
-async function catLogin(api, email, senha, registro) {
-  if (!S.sess?.dkPub) throw new Error('Libere sua chave de proteção de dados antes de conectar o Cátedra.');
-  const j = registro ? await catFetch(api, '/auth/registro', {...registro, email, senha}) : await catFetch(api, '/auth/login', {email, senha});
-  if (j.user?.role === 'admin') throw new Error('Use uma conta de professor do Cátedra (não a de administrador).');
-  const exp = +String(j.sessao).split('.')[1] || Date.now() + 6 * DIA;
-  Cat.s = {api, email, nome:j.user?.nome || '', sessao:j.sessao, exp, senha};
-  // a senha e a sessão do Cátedra ficam no seu perfil cifradas com a SUA chave (para renovar a sessão sozinho)
-  await gravaPerfilCampos({catedra:{api, email, nome:Cat.s.nome, box: await sealJSON(S.sess.dkPub, {senha, sessao:j.sessao, exp}), em:new Date().toISOString()}});
-  return Cat.s;
-}
-async function catAuth(path, body) {
-  const s = await catCarrega(); if (!s) throw new ApiError(401, 'Conecte sua conta do Cátedra em Configurações para usar a correção por IA.');
-  if (!s.sessao || s.exp - Date.now() < DIA) await catLogin(s.api, s.email, s.senha);
-  try { return await catFetch(Cat.s.api, path, body, Cat.s.sessao); }
-  catch (e) { if (e.status !== 401) throw e; await catLogin(Cat.s.api, Cat.s.email, Cat.s.senha); return catFetch(Cat.s.api, path, body, Cat.s.sessao); }
-}
-async function catDesconectar() { Cat.s = null; await gravaPerfilCampos({catedra:null}); }
-function catedraDialog() {
-  const atual = S.perfil?.catedra;
-  modal({title:'Correção por IA — conta do Cátedra', body:`
-    <p style="color:var(--text-2);margin-bottom:14px">A correção por IA usa o <b>Cátedra</b>, com a sua conta de professor e a sua cota mensal de correções. ${atual ? `Conectado como <b>${esc(atual.email)}</b>.` : 'Entre com sua conta do Cátedra ou crie uma.'}</p>
-    <div class="seg" id="ctModo" style="margin-bottom:14px"><button type="button" class="on" data-m="entrar">Entrar</button><button type="button" data-m="criar">Criar conta</button></div>
-    <div id="ctCriar" hidden><div class="field"><label for="ctNome">Seu nome</label><input class="input" id="ctNome" maxlength="100" value="${esc(nomeExibicao())}"></div>
-      <div class="field"><label for="ctConv">Código de convite do Cátedra <span class="muted">(se o servidor exigir)</span></label><input class="input" id="ctConv" maxlength="60"></div></div>
-    <div class="field"><label for="ctEmail">E-mail no Cátedra</label><input class="input" id="ctEmail" type="email" autocomplete="username" value="${esc(atual?.email || S.conf?.usuarios?.[S.sess.user]?.email || '')}"></div>
-    ${pwField('ctSenha', 'Senha do Cátedra', 'mín. 8 caracteres', 'current-password')}
-    <details style="margin-top:6px"><summary class="small muted" style="cursor:pointer">Servidor</summary><div class="field" style="margin-top:8px"><input class="input" id="ctApi" value="${esc(atual?.api || catApi())}"></div></details>
-    <p class="small muted" style="margin-top:10px">${ic('lock')} Sua senha do Cátedra fica guardada só no seu perfil, cifrada com a sua chave, para renovar a conexão automaticamente.</p>`,
-    footer:`${atual ? `<button class="btn danger-ghost" id="ctSair">Desconectar</button>` : ''}<button class="btn ghost" data-close>Cancelar</button><button class="btn primary" id="ctOk">${ic('check')} Conectar</button>`,
-    onMount(m) {
-      bindEyes(m.el); let modo = 'entrar';
-      $$('#ctModo button', m.el).forEach(b => b.onclick = () => { modo = b.dataset.m; $$('#ctModo button', m.el).forEach(x => x.classList.toggle('on', x === b)); m.$('#ctCriar').hidden = modo !== 'criar'; m.$('#ctOk').innerHTML = `${ic('check')} ${modo === 'criar' ? 'Criar conta e conectar' : 'Conectar'}`; });
-      const sair = m.$('#ctSair'); if (sair) sair.onclick = async () => { await catDesconectar(); m.close(); toast('Cátedra desconectado', 'success'); if (location.hash.startsWith('#/config')) viewConfig(); };
-      m.$('#ctOk').onclick = async () => {
-        const api = m.$('#ctApi').value.trim().replace(/\/+$/, ''), email = m.$('#ctEmail').value.trim().toLowerCase(), senha = m.$('#ctSenha').value;
-        if (!/^https:\/\/[a-z0-9.-]+/.test(api)) return toast('Endereço do servidor inválido', 'error');
-        if (!email || senha.length < 8) return toast('Informe e-mail e senha (mín. 8 caracteres)', 'error');
-        const b = m.$('#ctOk'); busy(b, true, 'Conectando…');
-        try {
-          await catLogin(api, email, senha, modo === 'criar' ? {nome:m.$('#ctNome').value.trim(), convite:m.$('#ctConv').value.trim()} : null);
-          m.close(); toast(`Cátedra conectado: ${email}`, 'success'); if (location.hash.startsWith('#/config')) viewConfig();
-        } catch (e) { busy(b, false); toast(e.status != null ? friendlyError(e) : e.message, 'error', 6000); }
-      };
-    }});
-}
-window.catedraDialog = catedraDialog;
-
-/* ---------- extração do conteúdo do trabalho (no aparelho de quem envia) ---------- */
-const LIBS_IA = {pdf:'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js', pdfw:'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js', mammoth:'https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js'};
-function loadLib(src, pronto) { return new Promise((res, rej) => { if (pronto()) return res(); const s = document.createElement('script'); s.src = src; s.onload = () => res(); s.onerror = () => rej(new Error('Não foi possível carregar o leitor de arquivos. Verifique a internet.')); document.head.appendChild(s); }); }
-async function imgParaJpeg(blob, max = 1600) {
-  const url = URL.createObjectURL(blob);
-  try {
-    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Imagem inválida')); i.src = url; });
-    const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas');
-    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    return c.toDataURL('image/jpeg', 0.82).split(',')[1];
-  } finally { URL.revokeObjectURL(url); }
-}
-// devolve {text, images, avisos}; aceita PDF, Word (.docx), texto e fotos
-async function extraiConteudo(arquivos) {
-  let text = ''; const images = [], avisos = [];
-  for (const f of arquivos) {
-    const nome = (f.name || '').toLowerCase(), tipo = f.type || '';
-    try {
-      if (/\.(txt|md|rtf|csv)$/.test(nome) || tipo.startsWith('text/')) text += `\n\n${await f.text()}`;
-      else if (nome.endsWith('.pdf') || tipo === 'application/pdf') {
-        await loadLib(LIBS_IA.pdf, () => window.pdfjsLib); window.pdfjsLib.GlobalWorkerOptions.workerSrc = LIBS_IA.pdfw;
-        const pdf = await window.pdfjsLib.getDocument({data: await f.arrayBuffer()}).promise; let t = '';
-        for (let i = 1; i <= Math.min(pdf.numPages, 80); i++) { const pg = await pdf.getPage(i); t += (await pg.getTextContent()).items.map(x => x.str).join(' ') + '\n'; }
-        if (t.replace(/\s/g, '').length > 200) text += `\n\n${t}`;
-        else {   // PDF digitalizado (foto): manda as páginas como imagem
-          for (let i = 1; i <= Math.min(pdf.numPages, 12 - images.length); i++) {
-            const pg = await pdf.getPage(i), vp = pg.getViewport({scale:1.6}), c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
-            await pg.render({canvasContext:c.getContext('2d'), viewport:vp}).promise; images.push({mime:'image/jpeg', b64:c.toDataURL('image/jpeg', 0.8).split(',')[1]});
-          }
-        }
-      } else if (nome.endsWith('.docx')) { await loadLib(LIBS_IA.mammoth, () => window.mammoth); text += `\n\n${(await window.mammoth.extractRawText({arrayBuffer: await f.arrayBuffer()})).value}`; }
-      else if (/^image\/(jpeg|png|webp)$/.test(tipo) || /\.(jpe?g|png|webp)$/.test(nome)) { if (images.length < 12) images.push({mime:'image/jpeg', b64: await imgParaJpeg(f)}); }
-      else avisos.push(`“${f.name}” não pode ser lido pela IA (use PDF, Word .docx, TXT ou foto).`);
-    } catch (e) { avisos.push(`Não foi possível ler “${f.name}”: ${e.message}`); }
-  }
-  return {text:text.trim(), images, avisos};
-}
-// pede a correção (aluno logo após enviar, ou professor pelo botão); tenta de novo se a IA estiver ocupada
-async function corrigeComIA(ia, eid, conteudo) {
-  for (let t = 0; ; t++) {
-    try { return await catFetch(ia.api, '/integra/corrigir', {id:ia.id, chave:ia.chave, eid, text:conteudo.text, images:conteudo.images}); }
-    catch (e) { if ((e.status === 503 || e.status === 429) && t < 2) { await sleep(Math.min(30, e.retryAfter || 8) * 1000); continue; } throw e; }
-  }
-}
-// relatório da correção (aluno e professor)
-function relatorioIA(r, {aluno = false} = {}) {
-  if (!r) return '';
-  const rel = r.relatorio || {}, nm = r.notaMax || 10, fmt = n => (Math.round((+n || 0) * 10) / 10).toLocaleString('pt-BR');
-  const temaTxt = {adequado:'Tema atendido', tangencia:'Tangenciou o tema', fuga:'Fuga ao tema'}[rel.tema?.situacao] || '';
-  return `<div class="ia-rel">
-    <div class="ia-nota"><b>${r.nota == null ? '—' : fmt(r.nota)}</b><span>de ${fmt(nm)}</span>${temaTxt ? `<em class="badge ${rel.tema.situacao === 'adequado' ? 'success' : 'warn'}">${esc(temaTxt)}</em>` : ''}</div>
-    ${rel.regraTema ? `<p class="small" style="color:var(--warn)">${esc(rel.regraTema)}</p>` : ''}
-    ${rel.parecer ? `<p class="ia-parecer">${esc(rel.parecer)}</p>` : ''}
-    ${(rel.criterios || []).length ? `<div class="ia-crits">${rel.criterios.map(c => `<div><span>${esc(c.nome)}</span><b>${fmt(c.nota)}/10</b>${c.comentario ? `<small>${esc(c.comentario)}</small>` : ''}</div>`).join('')}</div>` : ''}
-    ${(rel.pontosFortes || []).length ? `<p class="small"><b>Pontos fortes:</b> ${rel.pontosFortes.map(esc).join('; ')}</p>` : ''}
-    ${(rel.melhorias || []).length ? `<p class="small"><b>Para melhorar:</b> ${rel.melhorias.map(esc).join('; ')}</p>` : ''}
-    ${!aluno && (rel.desvios || []).length ? `<p class="small"><b>Desvios da norma (${rel.desvios.length}):</b> ${rel.desvios.slice(0, 6).map(d => `“${esc(d.trecho)}” → ${esc(d.correcao)}`).join('; ')}${rel.desvios.length > 6 ? '…' : ''}</p>` : ''}
-    ${!aluno && rel.indicios ? `<p class="small" style="color:var(--danger)"><b>Indícios:</b> ${esc(rel.indicios)}</p>` : ''}
-    ${rel.fallback ? `<p class="small muted">A IA estava indisponível; foi usada a correção automática gratuita do Cátedra.</p>` : ''}
-  </div>`;
-}
-// professor: traz do Cátedra as correções feitas e grava como avaliação (relatório completo cifrado só para o professor)
-async function importaIA(id, {forcar = false} = {}) {
-  const d = S.details[id]?.d, ia = d?.atv?.ia; if (!ia?.id || !isMine(itemOf(id)) || !S.sess?.dkPub) return 0;
-  S.iaImport ||= {}; if (!forcar && Date.now() - (S.iaImport[id] || 0) < 15000) return 0; S.iaImport[id] = Date.now();
-  if (!await catCarrega()) return 0;
-  const {resultados = []} = await catAuth('/integra/resultados', {id:ia.id});
-  if (!resultados.length) return 0;
-  const {d: fresh, } = await loadDetail(id, {force:true});
-  const avs = {...fresh.aval}, feitos = [];
-  for (const x of resultados) {
-    const e = fresh.entregas.find(y => y.id === x.eid); feitos.push(x.eid);
-    if (!e) continue;
-    const at = avs[x.eid];
-    if (at && at.origem !== 'ia') continue;                    // o professor já avaliou: a nota dele vale
-    const r = x.r || {}, publicar = ia.publicar !== false;
-    avs[x.eid] = {status: publicar ? 'avaliado' : 'correcao', nota: publicar && r.nota != null ? r.nota : null, notaMax:r.notaMax || ia.cfg?.notaMax || 10,
-      feedback: publicar ? (r.relatorio?.parecer || '') : '', origem:'ia', em:new Date(x.em || Date.now()).toISOString(),
-      iaRel: await sealJSON(S.sess.dkPub, r)};
-  }
-  await gh('/gists/' + id, {method:'PATCH', token:tokG(id), body:{files:{'avaliacoes.json':{content:JSON.stringify(avs, null, 2)}}}});
-  if (S.details[id]) { S.details[id].d.aval = avs; S.details[id].etag = null; }
-  await catAuth('/integra/resultados', {id:ia.id, apagar:feitos}).catch(() => {});
-  return feitos.length;
 }
 
 /* ---------- BOLETIM DA TURMA ---------- */
@@ -2590,54 +2265,6 @@ function montaBoletim(ds) {
   })};
 }
 
-// formulário da correção por IA (mesmos parâmetros do Cátedra)
-function formIA(a) {
-  const c = a.ia?.cfg || {}, p = c.params || {}, conectado = !!S.perfil?.catedra;
-  const crits = (p.criterios?.length ? p.criterios : (CAT.CRIT[c.subtipo || 'outro'] || CAT.CRIT.outro).map(([nome, peso, descricao]) => ({nome, peso, descricao})));
-  const opt = (obj, sel, nome = v => v) => Object.entries(obj).map(([k, v]) => `<option value="${esc(k)}" ${k === sel ? 'selected' : ''}>${esc(nome(v, k))}</option>`).join('');
-  return `${conectado ? `<div class="callout success small" style="margin-bottom:14px">${ic('check')}<div>Conta do Cátedra conectada: <b>${esc(S.perfil.catedra.email)}</b>. As correções contam na sua cota mensal do Cátedra.</div></div>`
-      : `<div class="callout warn small" style="margin-bottom:14px;align-items:center">${ic('alert')}<div style="flex:1">Para usar a correção por IA, conecte sua conta do Cátedra.</div><button type="button" class="btn sm primary" onclick="catedraDialog()">Conectar</button></div>`}
-    <div class="field"><label for="fIaModelo">Modelo de correção</label><select class="input" id="fIaModelo"><option value="">Personalizado</option>${opt(CAT.MODELOS, c.modelo, v => v.nome)}</select><span class="hint">Escolher um modelo preenche tipo, critérios e regras como no Cátedra. Você pode ajustar tudo.</span></div>
-    <div class="row"><div class="field"><label for="fIaSub">Tipo de trabalho</label><select class="input" id="fIaSub">${opt(CAT.SUB, c.subtipo || 'outro')}</select></div>
-      <div class="field"><label for="fIaRigor">Rigor</label><select class="input" id="fIaRigor">${opt(CAT_RIGOR_NOME, c.rigor || 'moderado')}</select></div>
-      <div class="field"><label for="fIaNota">Nota máxima</label><input class="input" id="fIaNota" type="number" min="1" max="1000" step="any" value="${esc(c.notaMax || 10)}"></div></div>
-    <div class="field"><label for="fIaTema">Tema / recorte exigido</label><input class="input" id="fIaTema" maxlength="500" value="${esc(p.tema || '')}" placeholder="Ex.: Os desafios da educação digital no Brasil"><span class="hint">A IA verifica primeiro se o trabalho enfrenta este tema (adequado, tangência ou fuga).</span></div>
-    <div class="row"><div class="field"><label for="fIaGen">Gênero / tipo textual exigido</label><input class="input" id="fIaGen" maxlength="120" value="${esc(p.genero || '')}" placeholder="Ex.: resenha crítica"></div>
-      <div class="field"><label for="fIaPol">Fuga ao tema</label><select class="input" id="fIaPol"><option value="avisar" ${p.politicaTema === 'avisar' || !p.politicaTema ? 'selected' : ''}>Só avisar</option><option value="limitar" ${p.politicaTema === 'limitar' ? 'selected' : ''}>Limitar a nota</option><option value="zerar" ${p.politicaTema === 'zerar' ? 'selected' : ''}>Zerar a nota</option></select></div></div>
-    <div class="label" style="margin:4px 0 8px">Critérios (nota de 0 a 10 em cada um, com peso)</div>
-    <div id="fIaCrits">${crits.map(critRow).join('')}</div>
-    <button type="button" class="btn sm" id="fIaAddCrit" style="margin-bottom:14px">${ic('plus')} Critério</button>
-    <div class="row"><div class="field"><label for="fIaMin">Mín. de palavras</label><input class="input" id="fIaMin" type="number" min="0" value="${esc(p.minPalavras || '')}"></div>
-      <div class="field"><label for="fIaMax">Máx. de palavras</label><input class="input" id="fIaMax" type="number" min="0" value="${esc(p.maxPalavras || '')}"></div>
-      <div class="field"><label for="fIaLim">Limite de correções</label><input class="input" id="fIaLim" type="number" min="1" max="5000" value="${esc(a.ia?.max || 200)}"><span class="hint">Protege sua cota.</span></div></div>
-    <div class="field"><label for="fIaKw">Conceitos que devem aparecer <span class="muted">(opcional)</span></label><input class="input" id="fIaKw" maxlength="1000" value="${esc(p.palavrasChave || '')}" placeholder="separe por vírgulas"></div>
-    <div class="field"><label for="fIaInstr">Instruções adicionais para a correção <span class="muted">(opcional)</span></label><textarea class="input" id="fIaInstr" rows="3" maxlength="4000">${esc(p.instrucoes || '')}</textarea></div>
-    <label class="toggle"><div><b>Mostrar a nota da IA ao aluno na hora</b><small>Desligado, a correção fica como “Em correção” até você revisar e liberar.</small></div><span class="switch"><input type="checkbox" id="fIaPub" ${a.ia?.publicar === false ? '' : 'checked'}><span></span></span></label>
-    <p class="hint" style="margin-top:10px">${ic('lock')} Com a correção por IA, o texto (ou as fotos) do trabalho — sem nome nem matrícula — é enviado ao servidor do Cátedra e ao provedor de IA apenas para corrigir. Fica guardado só o resultado, até o seu app importá-lo. O aluno é informado no Aviso de Privacidade.</p>`;
-}
-const critRow = c => `<div class="crit-row"><input class="input" data-cn maxlength="120" value="${esc(c.nome || '')}" placeholder="Critério"><input class="input" data-cp type="number" min="0.1" max="10" step="any" value="${esc(c.peso ?? 1)}" title="Peso"><button type="button" class="btn sm icon ghost" data-cx title="Remover">${ic('x')}</button><textarea class="input" data-cd rows="2" maxlength="1500" placeholder="O que se espera (níveis de 0 a 10, se quiser)">${esc(c.descricao || '')}</textarea></div>`;
-function bindFormIA() {
-  $$('#fCorr button').forEach(b => b.onclick = () => { $$('#fCorr button').forEach(x => x.classList.toggle('on', x === b)); $('#fIA').hidden = b.dataset.c !== 'ia'; });
-  const box = $('#fIaCrits'); if (!box) return;
-  const bindX = () => $$('[data-cx]', box).forEach(b => b.onclick = () => b.closest('.crit-row').remove());
-  bindX();
-  $('#fIaAddCrit').onclick = () => { box.insertAdjacentHTML('beforeend', critRow({nome:'', peso:1})); bindX(); };
-  $('#fIaModelo').onchange = () => {
-    const m = CAT.MODELOS[$('#fIaModelo').value]; if (!m) return;
-    $('#fIaSub').value = m.subtipo; $('#fIaRigor').value = m.rigor || 'moderado'; $('#fIaGen').value = m.genero || ''; $('#fIaPol').value = m.politicaTema || 'avisar';
-    if (m.instrucoes) $('#fIaInstr').value = m.instrucoes;
-    box.innerHTML = m.criterios.map(([nome, peso, descricao]) => critRow({nome, peso, descricao})).join(''); bindX();
-  };
-  $('#fIaSub').onchange = () => { if ($('#fIaModelo').value) return; const cr = CAT.CRIT[$('#fIaSub').value] || CAT.CRIT.outro; box.innerHTML = cr.map(([nome, peso, descricao]) => critRow({nome, peso, descricao})).join(''); bindX(); };
-}
-function leFormIA() {
-  const m = CAT.MODELOS[$('#fIaModelo').value];
-  const criterios = $$('#fIaCrits .crit-row').map(r => ({nome:$('[data-cn]', r).value.trim(), peso:+$('[data-cp]', r).value || 1, descricao:$('[data-cd]', r).value.trim()})).filter(c => c.nome);
-  return {modelo:$('#fIaModelo').value || '', subtipo:$('#fIaSub').value, rigor:$('#fIaRigor').value, notaMax:+$('#fIaNota').value || 10,
-    params:{tema:$('#fIaTema').value.trim(), genero:$('#fIaGen').value.trim(), politicaTema:$('#fIaPol').value, criterios, minPalavras:+$('#fIaMin').value || 0, maxPalavras:+$('#fIaMax').value || 0,
-      palavrasChave:$('#fIaKw').value.trim(), instrucoes:$('#fIaInstr').value.trim(), exigirGenero: m ? !!m.exigirGenero : !!$('#fIaGen').value.trim(),
-      limiteFuga: m?.limiteFuga ?? 20, limiteTangencia: m?.limiteTangencia ?? 60, ...(m?.normas ? {normas:m.normas} : {}), ...(m?.minReferencias ? {minReferencias:m.minReferencias} : {}), ...(m?.secoes ? {secoes:m.secoes} : {})}};
-}
 /* ---------- FORMULÁRIO DE ATIVIDADE ---------- */
 const alunosTexto = l => (l || []).map(x => x.matricula ? `${x.nome}; ${x.matricula}` : x.nome).join('\n');
 function parseAlunos(txt) {
@@ -2648,10 +2275,7 @@ function parseAlunos(txt) {
   }).filter(x => x.nome.length >= 2 && !vistos.has(alunoKey(x.matricula, x.nome)) && vistos.add(alunoKey(x.matricula, x.nome)));
 }
 async function viewForm(editId, fromId) {
-  if ((editId || fromId) && !await minhaAtividade(editId || fromId)) return acessoRestrito();
   const dup = !editId && !!fromId;
-  // primeiro acesso: espera a chave de dados ficar pronta (sem ela não há lista da turma nem entregas protegidas)
-  if (!S.sess.dkPub && !S.sess.dkFalhou && !S.sess.trocar) { try { await ensureChaveDados(); } catch {} }
   setPage({nav: editId ? 'atividades' : 'nova', title: editId ? 'Editar atividade' : dup ? 'Duplicar atividade' : 'Nova atividade', sub: editId ? 'As alterações aparecem na hora para os alunos' : 'Configure e gere o link de entrega', back:true});
   let a = {modo:'arquivo', formatos:['pdf', 'doc'], maxMB:20, maxArquivos:3, exigirMatricula:true, exigirEmail:false, permitirReenvio:true, aceitarAtrasados:false, aberta:true};
   let alunosTxt = '';
@@ -2660,7 +2284,7 @@ async function viewForm(editId, fromId) {
     try {
       const {d} = await loadDetail(editId || fromId); alunosTxt = alunosTexto(d.alunos);
       if (editId) a = {...a, ...d.atv};
-      else { const {professor, professorUser, criadoEm, atualizadoEm, prazo, abreEm, extensoes, alunosEnc, alunos, prazoOriginal, prorrogacoes, ...base} = d.atv; a = {...a, ...base, titulo:(d.atv.titulo || '') + ' (cópia)', aberta:true}; if (a.ia) a.ia = {cfg:a.ia.cfg, max:a.ia.max, publicar:a.ia.publicar}; }   // a cópia ganha configuração de IA própria
+      else { const {professor, professorUser, criadoEm, atualizadoEm, prazo, abreEm, extensoes, alunosEnc, alunos, ...base} = d.atv; a = {...a, ...base, titulo:(d.atv.titulo || '') + ' (cópia)', aberta:true}; }
     } catch (e) { toast(friendlyError(e), 'error'); return go('atividades'); }
   }
   const retPad = S.conf?.retencaoDias || RETENCAO_DIAS, ret = editId ? retDias(a) : retPad;
@@ -2691,14 +2315,10 @@ async function viewForm(editId, fromId) {
         <div class="field"><label for="fQtd">Máximo de arquivos por aluno</label><select class="input" id="fQtd">${[1, 2, 3, 5].map(n => `<option value="${n}" ${a.maxArquivos == n ? 'selected' : ''}>${n}</option>`).join('')}</select></div></div>
       </div>
     </section>
-    <section class="card form-card"><h3>${ic('award')} Correção</h3><p>Quem corrige as entregas desta atividade.</p>
-      <div class="seg" id="fCorr" style="margin-bottom:14px"><button type="button" data-c="prof" class="${a.ia ? '' : 'on'}">${ic('users')} Pelo professor</button><button type="button" data-c="ia" class="${a.ia ? 'on' : ''}">${ic('zap')} Por IA (Cátedra)</button></div>
-      <div id="fIA" ${a.ia ? '' : 'hidden'}>${formIA(a)}</div>
-    </section>
     <section class="card form-card"><h3>${ic('users')} Lista da turma <span class="muted" style="font-weight:500;font-size:13px">(opcional)</span></h3><p>Com a lista, o sistema mostra quem ainda não entregou e monta o boletim da turma. Ela fica cifrada — os alunos não conseguem lê-la.</p>
-      ${S.sess?.dkPub ? `${minhas.length ? `<div class="field"><label for="fCopiaLista">Copiar lista de outra atividade</label><select class="input" id="fCopiaLista"><option value="">—</option>${minhas.map(it => `<option value="${esc(it.id)}">${esc(it.titulo)}${it.turma ? ' · ' + esc(it.turma) : ''}</option>`).join('')}</select></div>` : ''}
+      ${S.conf?.sisPub ? `${minhas.length ? `<div class="field"><label for="fCopiaLista">Copiar lista de outra atividade</label><select class="input" id="fCopiaLista"><option value="">—</option>${minhas.map(it => `<option value="${esc(it.id)}">${esc(it.titulo)}${it.turma ? ' · ' + esc(it.turma) : ''}</option>`).join('')}</select></div>` : ''}
       <div class="field" style="margin-bottom:0"><label for="fAlunos">Alunos — um por linha: <code>Nome; Matrícula</code></label><textarea class="input" id="fAlunos" rows="6" placeholder="Ana Lima; 20240001&#10;Bruno Reis; 20240002">${esc(alunosTxt)}</textarea><span class="hint" id="fAlunosN">${parseAlunos(alunosTxt).length} aluno(s). Pode colar direto de uma planilha (colunas nome e matrícula).</span></div>`
-      : `<div class="callout warn small">${ic('alert')}<div>Sua chave de proteção de dados ainda não foi liberada neste aparelho. <a href="javascript:chaveDadosDialog()">Ver detalhes</a></div></div>`}
+      : `<div class="callout warn small">${ic('alert')}<div>Disponível depois que o administrador entrar nesta versão do sistema (ativa a proteção dos dados).</div></div>`}
     </section>
     <section class="card form-card"><h3>${ic('sliders')} Regras</h3><p>Controle dados exigidos e comportamento do prazo.</p>
       ${tg('fMat', a.exigirMatricula, 'Exigir matrícula / RA', 'Identifica o aluno e agrupa reenvios.')}
@@ -2715,7 +2335,6 @@ async function viewForm(editId, fromId) {
   $$('#fModo button').forEach(b => b.onclick = () => { modo = b.dataset.k; paintModo(); });
   $$('#fFmts .chip').forEach(c => c.onclick = () => { const k = c.dataset.k; fmts.has(k) ? fmts.delete(k) : fmts.add(k); c.classList.toggle('on'); });
   if (!editId) setTimeout(() => $('#fTitulo').focus(), 100);
-  bindFormIA();
   const fa = $('#fAlunos'); if (fa) fa.oninput = () => { $('#fAlunosN').textContent = `${parseAlunos(fa.value).length} aluno(s). Pode colar direto de uma planilha (colunas nome e matrícula).`; };
   const fc = $('#fCopiaLista'); if (fc) fc.onchange = async () => {
     if (!fc.value) return;
@@ -2724,7 +2343,6 @@ async function viewForm(editId, fromId) {
   };
   $('#atvForm').onsubmit = async e => {
     e.preventDefault();
-    const btn = $('#fSave');
     const titulo = $('#fTitulo').value.trim(); if (!titulo) { $('#fTitulo').classList.add('err'); return $('#fTitulo').focus(); }
     const prazoV = $('#fPrazo').value, abreV = $('#fAbre').value;
     if (abreV && prazoV && new Date(abreV) >= new Date(prazoV)) { $('#fAbre').classList.add('err'); return toast('A abertura precisa ser antes do prazo.', 'error'); }
@@ -2739,31 +2357,14 @@ async function viewForm(editId, fromId) {
       modo, formatos:[...fmts], maxMB:+$('#fMax').value, maxArquivos:+$('#fQtd').value,
       exigirMatricula:$('#fMat').checked, exigirEmail:$('#fEmail').checked, permitirReenvio:$('#fReenvio').checked, aceitarAtrasados:$('#fAtraso').checked, aberta:$('#fAberta').checked,
       professor: editId ? (a.professor || S.cfg.name) : S.cfg.name, professorUser: editId ? (a.professorUser ?? itemOf(editId)?.owner ?? null) : S.cfg.user,
-      instituicaoId:instId, instituicao:instNome(instId), lgpdContato:S.conf?.lgpd?.contato || undefined, lgpdEncarregado:S.conf?.lgpd?.encarregado || undefined, abreEm: abreV ? new Date(abreV).toISOString() : null, retencaoDias: ret,
+      instituicaoId:instId, instituicao:instNome(instId), abreEm: abreV ? new Date(abreV).toISOString() : null, retencaoDias: ret,
       criadoEm:(editId && a.criadoEm) || new Date().toISOString(), atualizadoEm:new Date().toISOString()};
-    // chave pública do professor: as entregas chegam cifradas só para ele (LGPD)
-    if (!S.sess.dkPub && !S.sess.dkFalhou) { try { await ensureChaveDados(); } catch {} }
-    const pub = S.sess.dkPub; if (!pub) { busy(btn, false); chaveDadosDialog(); return toast('Libere sua chave de proteção de dados antes de salvar a atividade.', 'error', 6000); }
-    atv.pub = pub;
+    // chave pública do sistema: novas entregas chegam cifradas (também em atividades antigas, a partir de agora)
+    const pub = S.conf?.sisPub || a.pub; if (pub) atv.pub = pub;
     if (editId && a.extensoes) atv.extensoes = a.extensoes;
-    if (editId && a.prazoOriginal) { atv.prazoOriginal = a.prazoOriginal; atv.prorrogacoes = a.prorrogacoes; }
-    // correção por IA: a configuração fica no servidor do Cátedra (o aluno não consegue alterá-la)
-    if ($('#fCorr button.on')?.dataset.c === 'ia') {
-      const cfg = leFormIA(), max = Math.max(1, Math.min(5000, Math.round(+$('#fIaLim').value || 200))), publicar = $('#fIaPub').checked;
-      if (!cfg.params.criterios.length) { busy(btn, false); return toast('Informe pelo menos um critério de correção', 'error'); }
-      try {
-        busy(btn, true, 'Configurando a correção por IA…');
-        const r = await catAuth('/integra/atividade', {id:a.ia?.id || undefined, atv:{ref:editId || 'nova', titulo, descricao:atv.descricao, subtipo:cfg.subtipo, rigor:cfg.rigor, notaMax:cfg.notaMax, params:cfg.params}, max, publicar});
-        atv.ia = {api:Cat.s.api, id:r.id, chave:r.chave || a.ia?.chave, max, publicar, cfg};
-      } catch (er) {
-        busy(btn, false);
-        if (er.status === 401 || !S.perfil?.catedra) catedraDialog();
-        return toast('Correção por IA: ' + (er.status != null ? friendlyError(er) : er.message), 'error', 7000);
-      }
-    }
     if (listaAlunos === null) { if (editId && a.alunosEnc) atv.alunosEnc = a.alunosEnc; }
     else if (listaAlunos.length && pub) atv.alunosEnc = await sealJSON(pub, listaAlunos);
-    busy(btn, true, editId ? 'Salvando…' : 'Criando…');
+    const btn = $('#fSave'); busy(btn, true, editId ? 'Salvando…' : 'Criando…');
     const ownerTag = dono ? `[EA:${dono}]` : TAG;
     const description = `${ownerTag} ${atv.titulo}${atv.turma ? ' ¦ ' + atv.turma : ''}`;
     try {
@@ -2787,28 +2388,14 @@ async function viewForm(editId, fromId) {
 }
 
 /* ---------- DETALHE DA ATIVIDADE ---------- */
-// LGPD: atividade de outro professor não é aberta (nem pelo gestor)
-function acessoRestrito() {
-  S.currentDetail = null;
-  setPage({nav:'atividades', title:'Acesso restrito', sub:'Proteção de dados', back:true});
-  viewHTML(`<div class="card"><div class="empty"><div class="empty-ic">${ic('lock')}</div><h3>Esta atividade não é sua</h3><p>Por proteção de dados (LGPD), cada professor acessa somente as próprias atividades e as entregas dos seus alunos — inclusive a administração da plataforma não tem acesso.</p><a class="btn primary" href="#/atividades">${ic('folder')} Minhas atividades</a></div></div>`);
-}
-async function minhaAtividade(id) {
-  if (itemOf(id)) return true;
-  try { await syncList(true); } catch {}
-  return !!itemOf(id);
-}
 async function viewDetail(id) {
-  if (!await minhaAtividade(id)) return acessoRestrito();
   S.currentDetail = id; S.lastDetailPoll = Date.now(); S.entFilter = '';
   markRead(id);
   const it = S.list.find(x => x.id === id);
   setPage({nav:'atividades', title: it?.titulo || 'Atividade', sub: it?.turma || '', back:true});
   if (S.details[id]) paintDetail(id);
   else viewHTML(`<div class="card hero"><div class="skel" style="height:22px;width:30%;margin-bottom:12px"></div><div class="skel" style="height:34px;width:70%;margin-bottom:20px"></div><div class="skel" style="height:90px"></div></div><div class="card card-pad"><div class="skel" style="height:220px"></div></div>`);
-  try { await refreshDetail(id, true); paintDetail(id);
-    // correção por IA: busca na hora as notas que o Cátedra já corrigiu
-    if (S.details[id]?.d?.atv?.ia) importaIA(id, {forcar:true}).then(n => { if (n && S.currentDetail === id) refreshDetail(id, true).then(() => paintDetail(id)).catch(() => {}); }).catch(() => {}); }
+  try { await refreshDetail(id, true); paintDetail(id); }
   catch (e) { if (!S.details[id]) { viewHTML(`<div class="card"><div class="empty"><div class="empty-ic">${ic('alert')}</div><h3>Não foi possível abrir</h3><p>${esc(friendlyError(e))}</p><a class="btn" href="#/atividades">Voltar</a></div></div>`); } }
 }
 function retNotice(d) {
@@ -2848,46 +2435,23 @@ function duplicados(d) {
 function extDialog(id) {
   const d = S.details[id]?.d; if (!d) return;
   const a = d.atv, lista = Object.entries(a.extensoes || {});
-  const sugest = toLocalInput(new Date(Math.max(Date.now(), new Date(a.prazo || Date.now()).getTime()) + 2 * DIA).toISOString());
-  modal({title:'Prorrogar prazo', body:`
-    <div class="seg" id="xModo" style="margin-bottom:16px"><button type="button" data-m="todos" class="on">${ic('users')} Todos os alunos</button><button type="button" data-m="um">${ic('users')} Um aluno</button></div>
-    <div id="xTodos">
-      <p class="muted small" style="margin-bottom:12px">Estende o prazo da atividade para a turma inteira. Prazo atual: <b>${a.prazo ? esc(fmtDTlong(a.prazo)) : 'sem prazo'}</b>.${a.prazoOriginal && a.prazoOriginal !== a.prazo ? ` Prazo original: ${esc(fmtDTlong(a.prazoOriginal))}.` : ''} Quem enviar até o novo prazo não fica como atrasado.</p>
-      <div class="field"><label for="xAteTodos">Novo prazo para todos <span class="req">*</span></label><input class="input" id="xAteTodos" type="datetime-local" value="${sugest}"></div>
-    </div>
-    <div id="xUm" hidden>
+  modal({title:'Prorrogar prazo de um aluno', body:`
     <p class="muted small" style="margin-bottom:14px">O aluno envia pelo mesmo link, informando ${a.exigirMatricula ? 'a mesma <b>matrícula</b>' : 'a mesma <b>matrícula</b> (ou, se não tiver, o mesmo nome completo)'} usada aqui. A entrega dentro da prorrogação não é marcada como atrasada.</p>
     <div class="row"><div class="field"><label for="xNome">Nome do aluno <span class="req">*</span></label><input class="input" id="xNome" maxlength="100"></div>
     <div class="field"><label for="xMat">Matrícula ${a.exigirMatricula ? '<span class="req">*</span>' : '<span class="muted">(se tiver)</span>'}</label><input class="input" id="xMat" maxlength="40"></div></div>
-    <div class="field"><label for="xAte">Novo prazo <span class="req">*</span></label><input class="input" id="xAte" type="datetime-local" value="${sugest}"></div>
-    </div>
+    <div class="field"><label for="xAte">Novo prazo <span class="req">*</span></label><input class="input" id="xAte" type="datetime-local"></div>
     ${lista.length ? `<div class="label" style="margin:6px 0 8px">Prorrogações desta atividade</div>${lista.map(([h, x]) => `<div class="file-row"><div class="t"><b>${esc(d.extRot?.[h] || 'Aluno')}</b><small>até ${esc(fmtDTlong(x.ate))}${new Date(x.ate) < Date.now() ? ' · vencida' : ''}</small></div><button class="btn sm danger-ghost" data-xdel="${esc(h)}">${ic('trash')}</button></div>`).join('')}` : ''}`,
-    footer:`<button class="btn ghost" data-close>Fechar</button><button class="btn primary" id="xOk">${ic('check')} Prorrogar para todos</button>`,
+    footer:`<button class="btn ghost" data-close>Fechar</button><button class="btn primary" id="xOk">${ic('check')} Conceder prorrogação</button>`,
     onMount(m) {
-      let modo = 'todos';
-      $$('#xModo button', m.el).forEach(b => b.onclick = () => { modo = b.dataset.m; $$('#xModo button', m.el).forEach(x => x.classList.toggle('on', x === b)); m.$('#xTodos').hidden = modo !== 'todos'; m.$('#xUm').hidden = modo !== 'um'; m.$('#xOk').innerHTML = `${ic('check')} ${modo === 'todos' ? 'Prorrogar para todos' : 'Conceder prorrogação'}`; });
       const salvar = async mut => {
         const {d: fresh} = await loadDetail(id, {force:true});
         const atv = {...fresh.atv, extensoes:{...(fresh.atv.extensoes || {})}, atualizadoEm:new Date().toISOString()};
-        if (S.sess.dkPub) atv.pub = S.sess.dkPub;
+        if (!atv.pub && S.conf?.sisPub) atv.pub = S.conf.sisPub;
         await mut(atv);
         await gh('/gists/' + id, {method:'PATCH', token:tokG(id), body:{files:{'atividade.json':{content:JSON.stringify(atv, null, 2)}}}});
         S.details[id].etag = null; await refreshDetail(id, true);
       };
       m.$('#xOk').onclick = async () => {
-        if (modo === 'todos') {
-          const ate = m.$('#xAteTodos').value;
-          if (!ate || new Date(ate) <= Date.now()) return toast('Escolha um novo prazo no futuro', 'error');
-          if (a.prazo && new Date(ate) <= new Date(a.prazo)) return toast('O novo prazo precisa ser depois do prazo atual', 'error');
-          const b = m.$('#xOk'); busy(b, true, 'Salvando…');
-          try {
-            const novo = new Date(ate).toISOString();
-            await salvar(async atv => { atv.prazoOriginal = atv.prazoOriginal || atv.prazo || null; atv.prorrogacoes = [...(atv.prorrogacoes || []), {de:atv.prazo || null, para:novo, em:new Date().toISOString()}].slice(-20); atv.prazo = novo; });
-            if (S.meta[id]) { S.meta[id].prazo = novo; store.set('meta', S.meta); }
-            m.close(); toast(`Prazo da turma prorrogado até ${fmtDT(new Date(ate))}`, 'success', 5000);
-          } catch (e) { busy(b, false); toast(friendlyError(e), 'error'); }
-          return;
-        }
         const nome = m.$('#xNome').value.trim().replace(/\s+/g, ' '), mat = m.$('#xMat').value.trim(), ate = m.$('#xAte').value;
         if (nome.length < 3) return toast('Informe o nome do aluno', 'error');
         if (a.exigirMatricula && !mat) return toast('Informe a matrícula', 'error');
@@ -2919,14 +2483,14 @@ function paintDetail(id) {
   viewHTML(`
     <section class="card hero">
       <div class="hero-top">
-        <div style="min-width:0;flex:1 0 320px;max-width:100%"><div class="eyebrow">${esc(a.turma || 'Atividade')}</div><h2>${esc(a.titulo)}</h2>
+        <div style="min-width:0;flex:1"><div class="eyebrow">${esc(a.turma || 'Atividade')}</div><h2>${esc(a.titulo)}</h2>
           <div class="hero-meta"><span class="badge ${st.k}">${ic(st.i)}${st.t}</span>${a.instituicao && multiInst() ? `<span>${ic('cap')}${esc(instNome(a.instituicaoId) || a.instituicao)}</span>` : ''}<span>${ic('calendar')}${a.prazo ? 'Prazo: ' + fmtDTlong(a.prazo) : 'Sem prazo definido'}</span>${!isMine(itemOf(id)) ? `<span>${ic('users')}${esc(a.professor || profName(itemOf(id)?.owner))}</span>` : ''}<span>${ic('upload')}${a.modo === 'link' ? 'Entrega por link' : a.modo === 'ambos' ? 'Arquivo ou link' : 'Entrega de arquivo'}</span></div>
         </div>
         <div class="hero-actions">
           <button class="btn" id="dToggle">${ic(a.aberta === false ? 'unlock' : 'lock')} ${a.aberta === false ? 'Reabrir' : 'Encerrar'}</button>
           <a class="btn" href="#/editar/${id}">${ic('edit')} Editar</a>
           <a class="btn" href="#/nova/${id}" title="Criar uma cópia para outra turma ou semestre">${ic('copy')} Duplicar</a>
-          ${a.prazo ? `<button class="btn" id="dExt" title="Estender o prazo da turma ou de um aluno">${ic('clock')} Prorrogar</button>` : ''}
+          ${a.prazo ? `<button class="btn" id="dExt" title="Dar mais prazo a um aluno específico">${ic('clock')} Prorrogar</button>` : ''}
           <button class="btn" id="dZip" ${d.entregas.length ? '' : 'disabled'}>${ic('download')} Baixar tudo</button>
           <button class="btn" id="dCsv" ${d.entregas.length ? '' : 'disabled'}>${ic('sheet')} Planilha</button>
           <button class="btn danger-ghost" id="dDel">${ic('trash')} Excluir</button>
@@ -2956,7 +2520,7 @@ function paintDetail(id) {
             <div class="who">${avatar(e.nome)}<div style="min-width:0"><b>${esc(e.nome)}</b><small>${esc([e.matricula, e.email].filter(Boolean).join(' · ') || e.protocolo)}</small></div></div>
             <div class="c-date">${fmtDT(e.enviadoEm)}<small>${rel(e.enviadoEm)}</small></div>
             <div class="c-files">${cont || '—'}</div>
-            <div class="c-status">${e._substituida ? '<span class="badge muted">Substituída</span>' : stBadge(av.status)}${e.atrasado ? '<span class="badge warn">Atrasado</span>' : ''}${e._reenvio && !e._substituida ? '<span class="badge accent">Reenvio</span>' : ''}${e.prorrogado ? '<span class="badge info">Prorrogado</span>' : ''}${d.aval[e.id]?.origem === 'ia' ? `<span class="badge info" title="Corrigida por IA (Cátedra)">${ic('zap')}IA</span>` : ''}${dups[e.id] ? `<span class="badge danger" title="Arquivo idêntico ao de: ${esc(dups[e.id].join(', '))}">${ic('copy')}Arquivo idêntico</span>` : ''}${e._locked ? '<span class="badge muted">' + ic('lock') + 'Protegida</span>' : ''}${retBadge(e, d.atv)}</div>
+            <div class="c-status">${e._substituida ? '<span class="badge muted">Substituída</span>' : stBadge(av.status)}${e.atrasado ? '<span class="badge warn">Atrasado</span>' : ''}${e._reenvio && !e._substituida ? '<span class="badge accent">Reenvio</span>' : ''}${e.prorrogado ? '<span class="badge info">Prorrogado</span>' : ''}${dups[e.id] ? `<span class="badge danger" title="Arquivo idêntico ao de: ${esc(dups[e.id].join(', '))}">${ic('copy')}Arquivo idêntico</span>` : ''}${e._locked ? '<span class="badge muted">' + ic('lock') + 'Protegida</span>' : ''}${retBadge(e, d.atv)}</div>
             <div class="c-nota">${av.nota != null && av.nota !== '' ? esc(String(av.nota).replace('.', ',')) : '<span class="muted">—</span>'}</div>
             <div class="c-go">${ic('chevron')}</div>
             <div class="m-only m-meta"><span>${ic('clock')}${rel(e.enviadoEm)}</span>${cont ? `<span>${cont}</span>` : ''}${av.nota != null && av.nota !== '' ? `<span>${ic('award')}Nota ${esc(String(av.nota).replace('.', ','))}</span>` : ''}</div>
@@ -2993,79 +2557,19 @@ async function fetchAttachmentGist(gid, token) {
   const r = await gh('/gists/' + gid, {token});
   attCache[gid] = r.data; return r.data;
 }
-/* ---------- cópia local dos arquivos (IndexedDB) ----------
-   Professor: cada arquivo baixado (e, em segundo plano, os das suas atividades) fica guardado neste aparelho ainda
-   CIFRADO — só abre com a chave do professor. Assim continua disponível depois que a nuvem apaga (retenção).
-   Aluno: os arquivos que ele mesmo enviou ficam guardados no aparelho dele. */
-const LDB = {};
-function ldbOpen() {
-  if (LDB.p) return LDB.p;
-  LDB.p = new Promise((res, rej) => {
-    if (!('indexedDB' in window)) return rej(new Error('Este navegador não permite guardar arquivos no aparelho.'));
-    const r = indexedDB.open('entregaacademica', 1);
-    r.onupgradeneeded = () => { const db = r.result; if (!db.objectStoreNames.contains('arquivos')) { const os = db.createObjectStore('arquivos', {keyPath:'k'}); os.createIndex('dono', 'dono'); } };
-    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
-  });
-  LDB.p.catch(() => { LDB.p = null; });
-  return LDB.p;
-}
-async function ldb(mode, fn) {
-  const db = await ldbOpen();
-  return new Promise((res, rej) => {
-    const tx = db.transaction('arquivos', mode), r = fn(tx.objectStore('arquivos')); let out;
-    if (r) r.onsuccess = () => { out = r.result; };
-    tx.oncomplete = () => res(out); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error);
-  });
-}
-const ldbGet = k => ldb('readonly', st => st.get(k)).catch(() => null);
-const ldbPut = v => ldb('readwrite', st => st.put(v));
-const ldbDelKeys = ks => ldb('readwrite', st => { ks.forEach(k => st.delete(k)); });
-const ldbAll = () => ldb('readonly', st => st.getAll()).catch(() => []);
-const copiaLocalAtiva = () => store.get('copiaLocal', true) !== false;
-const lkey = (e, i) => `${S.sess?.user || '?'}|${e._g}|${e.id}|${i}`;
-// monta o arquivo a partir dos pedaços (decifrando, se a entrega é protegida)
-async function montaArquivo(e, i, partes) {
-  const f = e.arquivos[i], out = [];
-  for (let j = 0; j < partes.length; j++) out.push(e.fk && f.ivs ? new Blob([await aesDec(e.fk, f.ivs[j], partes[j])]) : new Blob([partes[j]]));
-  return new Blob(out, {type: f.tipo || 'application/octet-stream'});
-}
-async function temCopiaLocal(e, i) { return !!(await ldbGet(lkey(e, i))); }
-// baixa da nuvem e guarda neste aparelho (sem abrir); devolve os pedaços
-async function guardaArquivo(e, i) {
-  const f = e.arquivos[i], g = await fetchAttachmentGist(e.anexoGist, tokG(e._g));
-  const keys = f.partes || [f.arquivo], partes = [];
-  for (const k of keys) { const gf = g.files[k]; if (!gf) throw new ApiError(404, 'Arquivo não encontrado'); partes.push(b64Bytes(gf.truncated ? await withRetry(() => fetchRaw(gf.raw_url)) : gf.content)); }
-  if (copiaLocalAtiva()) {
-    try { await ldbPut({k:lkey(e, i), dono:S.sess.user, gid:e._g, eid:e.id, i, partes:partes.map(p => p.buffer.slice(p.byteOffset, p.byteOffset + p.byteLength)), cifrado:!!(e.fk && f.ivs), tamanho:f.tamanho || 0, salvoEm:Date.now()}); }
-    catch {}
-  }
-  return partes;
-}
-// guarda em segundo plano os arquivos das atividades do professor (um por vez)
-async function guardaAtividadeLocal(id) {
-  const d = S.details[id]?.d; if (!d || !copiaLocalAtiva() || !isMine(itemOf(id)) || navigator.connection?.saveData) return;
-  if ((S.guardando ||= {})[id]) return; S.guardando[id] = true;
-  try {
-    for (const e of d.entregas) {
-      if (!temArquivos(e) || e._locked) continue;
-      for (let i = 0; i < (e.arquivos || []).length; i++) { if (!await temCopiaLocal(e, i)) { try { await guardaArquivo(e, i); } catch {} } }
-    }
-  } finally { delete S.guardando[id]; }
-}
-async function usoLocal() {
-  const all = await ldbAll(), meus = all.filter(r => r.dono === (S.sess?.user || 'aluno'));
-  let est = null; try { est = await navigator.storage?.estimate?.(); } catch {}
-  return {n: meus.length, bytes: meus.reduce((a, r) => a + (r.tamanho || 0), 0), est};
-}
-async function pedeArmazenamentoPersistente() { try { if (navigator.storage?.persist && !(await navigator.storage.persisted())) await navigator.storage.persist(); } catch {} }
-
 async function getFileBlob(e, i) {
+  const f = e.arquivos[i];
+  if (!temArquivos(e)) throw new ApiError(410, 'Os arquivos desta entrega já foram removidos (retenção de ' + retDias(S.details[e._g]?.d?.atv) + ' dias).');
+  const g = await fetchAttachmentGist(e.anexoGist, tokG(e._g));
   if (e._locked) throw new ApiError(403, 'Entrega protegida: entre novamente para liberar a chave de leitura.');
-  // 1º: cópia guardada neste aparelho (funciona mesmo depois que a nuvem apagou, e sem internet)
-  const loc = await ldbGet(lkey(e, i));
-  if (loc) return montaArquivo(e, i, loc.partes.map(b => new Uint8Array(b)));
-  if (!temArquivos(e)) throw new ApiError(410, 'Os arquivos desta entrega já foram removidos da nuvem (retenção de ' + retDias(S.details[e._g]?.d?.atv) + ' dias) e este aparelho não guardou cópia.');
-  return montaArquivo(e, i, await guardaArquivo(e, i));
+  const keys = f.partes || [f.arquivo], parts = [];
+  for (let j = 0; j < keys.length; j++) {
+    const gf = g.files[keys[j]]; if (!gf) throw new ApiError(404, 'Arquivo não encontrado');
+    const content = gf.truncated ? await withRetry(() => fetchRaw(gf.raw_url)) : gf.content;
+    if (e.fk && f.ivs) parts.push(new Blob([await aesDec(e.fk, f.ivs[j], b64Bytes(content))]));
+    else parts.push(b64ToBlob(content));
+  }
+  return new Blob(parts, {type: f.tipo || 'application/octet-stream'});
 }
 // próxima entrega ainda sem avaliação (da mais antiga para a mais nova)
 function proxPend(d, eid) {
@@ -3087,15 +2591,13 @@ function openEntrega(id, eid) {
     ${e.comentario ? `<div class="label" style="margin-top:14px">Comentário do aluno</div><div class="desc" style="margin-top:6px">${esc(e.comentario)}</div>` : ''}
     ${e.link ? `<div class="label" style="margin:16px 0 8px">Link enviado</div><div class="file-row"><div class="fitem f-ic" style="border:0;padding:0;background:none"><span class="f-ic">${ic('link')}</span></div><div class="t"><b class="selectable">${esc(e.link)}</b></div><a class="btn sm" href="${esc(/^https?:\/\//i.test(e.link) ? e.link : '#')}" target="_blank" rel="noopener noreferrer">${ic('external')} Abrir</a></div>` : ''}
     ${(e.arquivos || []).length ? `<div class="label" style="margin:16px 0 8px">Arquivos (${e.arquivos.length})</div>
-      ${e.removidoEm ? `<div class="callout info small" style="margin-bottom:8px">${ic('trash')}<div>Arquivos removidos da nuvem em ${fmtDia(e.removidoEm)}, conforme a política de retenção de ${retDias(d.atv)} dias. Os dados da entrega e a avaliação continuam registrados. Se este aparelho guardou uma cópia, ela continua disponível abaixo.</div></div>`
+      ${e.removidoEm ? `<div class="callout info small" style="margin-bottom:8px">${ic('trash')}<div>Arquivos removidos da nuvem em ${fmtDia(e.removidoEm)}, conforme a política de retenção de ${retDias(d.atv)} dias. Os dados da entrega e a avaliação continuam registrados.</div></div>`
         : `<div class="callout warn small" style="margin-bottom:8px">${ic('clock')}<div>Disponível para download até <b>${fmtDia(expiraEm(e, d.atv))}</b> (${Math.max(0, diasAte(expiraEm(e, d.atv)))} dia(s)). Depois disso os arquivos são apagados automaticamente.</div></div>`}
       ${e.arquivos.map((f, i) => `
       <div class="file-row"><span class="fitem" style="border:0;padding:0;background:none"><span class="f-ic">${esc(extOf(f.nome).slice(0, 4))}</span></span><div class="t"><b>${esc(f.nome)}</b><small>${fmtSize(f.tamanho)}${e.removidoEm ? ' · removido' : ''}${f.sha ? ` · <span title="SHA-256 ${esc(f.sha)}">${esc(f.sha.slice(0, 12))}…</span>` : ''}</small></div>
-      <span class="badge success hide-m" data-locbadge="${i}" hidden title="Guardado neste aparelho">${ic('phone')}Neste aparelho</span>
-      <button class="btn sm icon" data-prev="${i}" title="Visualizar" ${e.removidoEm ? 'hidden' : ''}>${ic('eye')}</button><button class="btn sm" data-dl="${i}" ${e.removidoEm ? 'hidden' : ''}>${ic('download')}<span class="hide-m">Baixar</span></button></div>`).join('')}` : ''}
+      ${e.removidoEm ? '' : `<button class="btn sm icon" data-prev="${i}" title="Visualizar">${ic('eye')}</button><button class="btn sm" data-dl="${i}">${ic('download')}<span class="hide-m">Baixar</span></button>`}</div>`).join('')}` : ''}
     <div class="divider"></div>
-    ${d.atv.ia ? `<div id="iaProf" style="margin-bottom:14px"></div>` : ''}
-    <div class="label" style="margin-bottom:10px;display:flex;align-items:center;gap:8px">${ic('award')} Avaliação${av.origem === 'ia' ? ' <span class="badge info">' + ic('zap') + 'nota da IA</span>' : ''}</div>
+    <div class="label" style="margin-bottom:10px;display:flex;align-items:center;gap:8px">${ic('award')} Avaliação</div>
     <div class="field"><span class="label">Status</span><div class="seg" id="gSt">${Object.entries(STATUS).map(([k, s]) => `<button type="button" data-k="${k}" class="${(av.status || 'recebido') === k ? 'on' : ''}">${s.t}</button>`).join('')}</div></div>
     <div class="row"><div class="field"><label for="gNota">Nota</label><input class="input" id="gNota" inputmode="decimal" placeholder="Ex.: 8,5" value="${esc(av.nota != null ? String(av.nota).replace('.', ',') : '')}"></div><div></div></div>
     <div class="field" style="margin-bottom:0"><label for="gFb">Devolutiva para o aluno</label><textarea class="input" id="gFb" rows="4" placeholder="Comentários que o aluno verá ao consultar o protocolo…">${esc(av.feedback || '')}</textarea></div>`,
@@ -3103,31 +2605,6 @@ function openEntrega(id, eid) {
     onMount(m) {
       let st = av.status || 'recebido';
       $$('#gSt button', m.el).forEach(b => b.onclick = () => { st = b.dataset.k; $$('#gSt button', m.el).forEach(x => x.classList.toggle('on', x === b)); });
-      // correção por IA desta entrega
-      const iaBox = $('#iaProf', m.el);
-      const pintaIAProf = async () => {
-        if (!iaBox) return;
-        const rel = av.iaRel ? await unsealJSON(av.iaRel) : null;
-        if (rel) {
-          iaBox.innerHTML = `<div class="label" style="margin-bottom:8px">${ic('zap')} Correção por IA (Cátedra)${av.revisadoIA ? ' · <span class="muted">revisada por você</span>' : ''}</div>${relatorioIA(rel)}
-            <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn sm" id="iaUsar">${ic('check')} Usar nota e parecer da IA</button></div>`;
-          $('#iaUsar', m.el).onclick = () => { $('#gNota', m.el).value = rel.nota != null ? String(rel.nota).replace('.', ',') : ''; $('#gFb', m.el).value = rel.relatorio?.parecer || ''; $$('#gSt button', m.el).forEach(x => { if (x.dataset.k === 'avaliado') x.click(); }); toast('Nota e parecer da IA copiados — salve para liberar ao aluno', 'info'); };
-        } else if (!av.status || av.status === 'recebido') {
-          iaBox.innerHTML = `<div class="callout info small" style="align-items:center">${ic('zap')}<div style="flex:1">Esta entrega ainda não tem correção por IA (o aluno pode ter fechado a página antes, ou o arquivo não pôde ser lido).</div><button class="btn sm primary" id="iaCorr">Corrigir com IA</button></div>`;
-          $('#iaCorr', m.el).onclick = async ev => {
-            const b = ev.currentTarget; busy(b, true, 'Corrigindo…');
-            try {
-              const arqs = []; for (let i = 0; i < (e.arquivos || []).length; i++) { const bl = await getFileBlob(e, i); arqs.push(new File([bl], e.arquivos[i].nome, {type: e.arquivos[i].tipo || bl.type})); }
-              const c = await extraiConteudo(arqs); if (!c.text && !c.images.length) throw new Error(c.avisos.join(' ') || 'Sem conteúdo legível para a IA.');
-              await corrigeComIA(d.atv.ia, e.id, c); await importaIA(id, {forcar:true});
-              m.close(); toast('Correção por IA concluída', 'success'); paintDetail(id); setTimeout(() => openEntrega(id, eid), 250);
-            } catch (er) { busy(b, false); toast(er.status != null ? friendlyError(er) : er.message, 'error', 7000); }
-          };
-        }
-      };
-      pintaIAProf();
-      // mostra o que está guardado neste aparelho (e libera o download mesmo depois de apagado da nuvem)
-      (e.arquivos || []).forEach(async (f, i) => { if (await temCopiaLocal(e, i)) { $$(`[data-locbadge="${i}"],[data-dl="${i}"],[data-prev="${i}"]`, m.el).forEach(x => x.hidden = false); } });
       $$('[data-dl]', m.el).forEach(b => b.onclick = async () => { const i = +b.dataset.dl; busy(b, true); try { downloadBlob(await getFileBlob(e, i), e.arquivos[i].nome); } catch (er) { toast(friendlyError(er), 'error'); } busy(b, false); });
       $$('[data-prev]', m.el).forEach(b => b.onclick = async () => { const i = +b.dataset.prev; busy(b, true); try { previewFile(await getFileBlob(e, i), e.arquivos[i]); } catch (er) { toast(friendlyError(er), 'error'); } busy(b, false); });
       $('#gNota', m.el).oninput = () => { if (st === 'recebido') { st = 'avaliado'; $$('#gSt button', m.el).forEach(x => x.classList.toggle('on', x.dataset.k === 'avaliado')); } };
@@ -3137,9 +2614,7 @@ function openEntrega(id, eid) {
         const b = $(proxima ? '#gNext' : '#gSave', m.el); busy(b, true, 'Salvando…');
         try {
           const {d: fresh} = await loadDetail(id, {force:true});
-          const ant = fresh.aval[eid] || {};
-          // o relatório da IA continua guardado (cifrado) mesmo depois que o professor revisa a nota
-          const avs = {...fresh.aval, [eid]: {status:st, nota: raw === '' ? null : +raw, feedback:$('#gFb', m.el).value.trim(), em:new Date().toISOString(), ...(ant.iaRel ? {iaRel:ant.iaRel, revisadoIA:true} : {})}};
+          const avs = {...fresh.aval, [eid]: {status:st, nota: raw === '' ? null : +raw, feedback:$('#gFb', m.el).value.trim(), em:new Date().toISOString()}};
           await gh('/gists/' + id, {method:'PATCH', token:tokG(id), body:{files:{'avaliacoes.json':{content:JSON.stringify(avs, null, 2)}}}});
           fresh.aval = avs; S.details[id].etag = null;
           toast('Avaliação salva — o aluno já pode consultar', 'success'); m.close(); paintDetail(id);
@@ -3223,17 +2698,6 @@ function viewConfig() {
       <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">${avatar(nomeExibicao(), 'lg')}<div style="flex:1;min-width:180px"><b style="display:block;font-size:16px">${esc(nomeExibicao())}</b><span class="muted small">@${esc(S.sess.user)} · ${isAdmin() ? 'Administrador' : 'Professor(a)'}${u.email ? ' · ' + esc(u.email) : ''}</span></div>
       ${isAdmin() ? `<button class="btn" id="cNome">${ic('edit')} Editar nome</button>` : ''}<button class="btn" id="cPw">${ic('key')} Alterar senha</button><button class="btn danger-ghost" id="cOut">${ic('logout')} Sair</button></div>
     </section>
-    <section class="card form-card"><h3>${ic('zap')} Correção por IA (Cátedra) <span class="badge ${S.perfil?.catedra ? 'success' : 'muted'}">${S.perfil?.catedra ? 'conectado' : 'não conectado'}</span></h3>
-      <p>Conecte sua conta do Cátedra para escolher, em cada atividade, a correção por inteligência artificial: o aluno envia e recebe a nota com o parecer na hora, seguindo critérios, tema e rigor definidos por você. As correções contam na sua cota mensal do Cátedra.${S.perfil?.catedra ? ` Conta: <b>${esc(S.perfil.catedra.email)}</b>.` : ''}</p>
-      <button class="btn ${S.perfil?.catedra ? '' : 'primary'}" onclick="catedraDialog()">${ic('zap')} ${S.perfil?.catedra ? 'Gerenciar conexão' : 'Conectar ao Cátedra'}</button></section>
-    <section class="card form-card"><h3>${ic('phone')} Cópias neste aparelho</h3>
-      <p>Os arquivos das suas atividades ficam guardados também neste aparelho (celular ou computador), <b>cifrados com a sua chave</b>. Assim continuam disponíveis depois que a nuvem os apaga pela política de retenção — e até sem internet.</p>
-      <label class="toggle"><div><b>Guardar cópia automaticamente</b><small>Baixa em segundo plano os arquivos das suas atividades. Desligado, só guarda o que você abrir ou baixar.</small></div><span class="switch"><input type="checkbox" id="cLocal" ${copiaLocalAtiva() ? 'checked' : ''}><span></span></span></label>
-      <p class="small muted" id="cLocalUso" style="margin:10px 0">Calculando o espaço usado…</p>
-      <button class="btn danger-ghost" id="cLocalDel">${ic('trash')} Apagar as cópias deste aparelho</button></section>
-    <section class="card form-card"><h3>${ic('lock')} Proteção dos dados dos alunos <span class="badge ${S.sess.dk ? 'success' : 'warn'}">${S.sess.dk ? 'chave ativa' : S.sess.dkFalhou ? 'precisa recuperar' : 'pendente'}</span></h3>
-      <p>As entregas, listas de turma e prorrogações das suas atividades são cifradas com uma <b>chave só sua</b>, liberada pela sua senha. Nem a administração da plataforma consegue lê-las (LGPD).${S.perfil?.dados?.backupEm ? ` Arquivo de recuperação baixado em ${esc(fmtDia(S.perfil.dados.backupEm))}.` : ''}</p>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" onclick="chaveDadosDialog()">${ic('key')} Gerenciar minha chave</button><button class="btn" onclick="avisoPrivacidade()">${ic('lock')} Aviso de Privacidade</button></div></section>
     ${planoConf().ativo ? `<section class="card form-card"><h3>${ic('gift')} Indique a um colega</h3><p>Envie o sistema para outros professores com uma mensagem pronta sobre os recursos. Eles ganham ${planoConf().testeDias} dias grátis.${planoInfo(u) ? ` Seu plano: <b>${esc(planoInfo(u).t)}</b>.` : ''}</p><button class="btn primary" onclick="indicarDialog()">${ic('gift')} Indicar a um colega</button></section>` : ''}
     <section class="card form-card"><h3>${ic('bell')} Tempo real e alertas</h3><p>O sistema verifica novas entregas automaticamente a cada poucos segundos.</p>
       <label class="toggle"><div><b>Notificações do sistema</b><small>${notif === 'granted' ? 'Ativadas neste dispositivo.' : notif === 'denied' ? 'Bloqueadas no navegador — libere nas permissões do site.' : notif === 'unsupported' ? 'Não suportado neste navegador.' : 'Receba alertas mesmo com a janela em segundo plano.'}</small></div>${notif === 'default' ? `<button class="btn sm primary" id="cNotif" type="button">Ativar</button>` : `<span class="badge ${notif === 'granted' ? 'success' : 'muted'}">${notif === 'granted' ? 'Ativo' : 'Indisponível'}</span>`}</label>
@@ -3247,12 +2711,6 @@ function viewConfig() {
       <div class="callout info small">${ic('check')}<div>Última sincronização do perfil: <b>${S.perfilSync ? rel(S.perfilSync) : 'aguardando'}</b>. As notificações do sistema precisam ser ativadas em cada aparelho.</div></div>
     </section>`, 'wrap narrow');
   $('#cPw').onclick = changePasswordDlg;
-  usoLocal().then(x => { const el = $('#cLocalUso'); if (el) el.textContent = `${x.n} arquivo${x.n === 1 ? '' : 's'} guardado${x.n === 1 ? '' : 's'} (${fmtSize(x.bytes)})${x.est?.quota ? ` · espaço livre no navegador: ${fmtSize(Math.max(0, x.est.quota - x.est.usage))}` : ''}.`; }).catch(() => {});
-  $('#cLocal').onchange = ev => { setPref('copiaLocal', ev.target.checked); if (ev.target.checked) { pedeArmazenamentoPersistente(); mine().forEach(it => guardaAtividadeLocal(it.id).catch(() => {})); } toast(ev.target.checked ? 'Cópia automática ativada' : 'Cópia automática desativada', 'success'); };
-  $('#cLocalDel').onclick = async () => {
-    if (!await confirmDlg('Apagar as cópias guardadas neste aparelho? Arquivos que já saíram da nuvem não poderão mais ser baixados por aqui.', {ok:'Apagar cópias', danger:true})) return;
-    const ks = (await ldbAll()).filter(r => r.dono === S.sess.user).map(r => r.k); await ldbDelKeys(ks); toast(`${ks.length} cópia(s) apagada(s)`, 'success'); viewConfig();
-  };
   const cnm = $('#cNome'); if (cnm) cnm.onclick = () => profDialog(S.sess.user);
   $('#cOut').onclick = async () => { if (await confirmDlg('Sair da sua conta neste dispositivo?', {ok:'Sair'})) logout(); };
   const cn = $('#cNotif'); if (cn) cn.onclick = async () => { const p = await Notification.requestPermission(); if (p === 'granted') sysNotify('Notificações ativadas', 'Você será avisado(a) a cada nova entrega.'); viewConfig(); };
@@ -3307,14 +2765,13 @@ async function viewAdmin(tab) {
 const admBody = html => { const el = $('#admBody'); if (el) el.innerHTML = `<div class="view-enter">${html}</div>`; return el; };
 function userStats() {
   const st = {};
-  Object.values(S.agg || {}).forEach(a => { const k = a.o || '__legado'; st[k] = st[k] || {atv:0, ent:0}; st[k].atv++; st[k].ent += a.n; });
+  S.list.forEach(it => { const k = it.owner || '__legado'; st[k] = st[k] || {atv:0, ent:0}; st[k].atv++; st[k].ent += it.entregas.length; });
   return st;
 }
-const aggInst = a => a.o && S.conf?.usuarios?.[a.o] ? userInst(a.o) : (a.o ? null : Object.keys(instMap())[0]);
 function instStats() {
   const st = {}; Object.keys(instMap()).forEach(k => { st[k] = {prof:0, atv:0, ent:0}; });
   Object.values(S.conf.usuarios || {}).forEach(u => instsOf(u).forEach(k => { if (st[k]) st[k].prof++; }));
-  Object.values(S.agg || {}).forEach(a => { const k = aggInst(a); if (k && st[k]) { st[k].atv++; st[k].ent += a.n; } });
+  S.list.forEach(it => { const k = itemInst(it); if (k && st[k]) { st[k].atv++; st[k].ent += it.entregas.length; } });
   return st;
 }
 // avisos de contas que não puderam ser lidas: sem isso, os números aparecem zerados sem explicação
@@ -3334,7 +2791,7 @@ async function rateOf(cid) { try { return (await gh('/rate_limit', {token:tokOf(
 async function admGeral() {
   const us = Object.entries(S.conf.usuarios), st = userStats(), ist = instStats();
   const ativos = us.filter(([, u]) => u.ativo !== false).length;
-  const ag = Object.values(S.agg || {}), totAtv = ag.length, totEnt = ag.reduce((a, i) => a + i.n, 0);
+  const totAtv = S.list.length, totEnt = S.list.reduce((a, i) => a + i.entregas.length, 0);
   const top = us.map(([k, u]) => ({k, u, s:st[k] || {atv:0, ent:0}})).sort((a, b) => b.s.ent - a.s.ent).slice(0, 6);
   const insts = Object.entries(instMap()).sort((a, b) => ist[b[0]].ent - ist[a[0]].ent || a[1].nome.localeCompare(b[1].nome));
   admBody(`
@@ -3357,6 +2814,8 @@ async function admGeral() {
         <div id="rates" class="card-pad" style="display:flex;flex-direction:column;gap:16px">${Object.keys(S.conf.contas).map(cid => `<div><div style="display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:6px"><b>@${esc(cid)}</b><span class="muted" data-rt="${esc(cid)}">verificando…</span></div><div class="meter"><i data-rm="${esc(cid)}" style="width:0"></i></div></div>`).join('')}</div>
       </section>
     </div>`);
+  $$('#admBody [data-u]').forEach(el => el.onclick = () => { S.ownerFilter = el.dataset.u; go('atividades'); });
+  $$('#admBody [data-inst]').forEach(el => el.onclick = () => { S.ownerFilter = 'inst:' + el.dataset.inst; go('atividades'); });
   for (const cid of Object.keys(S.conf.contas)) {
     const r = await rateOf(cid); const t = $(`[data-rt="${CSS.escape(cid)}"]`), mtr = $(`[data-rm="${CSS.escape(cid)}"]`);
     if (!t) return;
@@ -3373,7 +2832,7 @@ function relatorioMensal() {
   const chave = t => { const d = new Date(t); return d.getFullYear() * 12 + d.getMonth(); };
   const idx = Object.fromEntries(meses.map((m, i) => [chave(m), i]));
   const insts = Object.entries(instMap()), tot = meses.map(() => 0), por = Object.fromEntries(insts.map(([k]) => [k, meses.map(() => 0)]));
-  Object.values(S.agg || {}).forEach(a => { const k = aggInst(a); Object.entries(a.m || {}).forEach(([mk, v]) => { const i = idx[mk]; if (i == null) return; tot[i] += v; if (por[k]) por[k][i] += v; }); });
+  S.list.forEach(it => { const k = itemInst(it); it.entregas.forEach(n => { const i = idx[chave(tsFromName(n))]; if (i == null) return; tot[i]++; if (por[k]) por[k][i]++; }); });
   const max = Math.max(1, ...tot), nomeMes = m => m.toLocaleDateString('pt-BR', {month:'short', year:'2-digit'}).replace('.', '');
   return `<section class="card" style="margin-bottom:18px"><div class="card-head"><h3>${ic('calendar')} Entregas por mês</h3><span class="muted small">últimos 6 meses</span></div>
     <div class="card-pad"><div class="bars">${meses.map((m, i) => `<div class="bar-row"><span>${esc(nomeMes(m))}</span><div class="meter"><i style="width:${Math.round(tot[i] / max * 100)}%"></i></div><b>${tot[i]}</b></div>`).join('')}</div>
@@ -3532,7 +2991,6 @@ function admProfs() {
   const us = Object.entries(S.conf.usuarios).filter(([k, u]) => (!q || norm(k + ' ' + u.nome + ' ' + (u.email || '')).includes(q)) && (!fi || instsOf(u).includes(fi))).sort((a, b) => a[1].nome.localeCompare(b[1].nome));
   admBody(`
     ${syncWarnings()}
-    <div class="callout success" style="margin-bottom:18px">${ic('lock')}<div><b>Proteção de dados (LGPD):</b> você gerencia os acessos, mas não vê as atividades nem os dados dos alunos dos professores — apenas a quantidade de atividades e de entregas de cada um.</div></div>
     <section class="card">
       <div class="card-head"><h3>${ic('users')} Usuários <span class="count">${us.length}${us.length !== Object.keys(S.conf.usuarios).length ? ' de ' + Object.keys(S.conf.usuarios).length : ''}</span></h3>
         <div style="display:flex;gap:8px;flex:1;justify-content:flex-end;flex-wrap:wrap">
@@ -3547,8 +3005,10 @@ function admProfs() {
           <div class="u-hide"><b>${s.atv}</b></div><div class="u-hide"><b>${s.ent}</b></div>
           <div style="display:flex;gap:4px;flex-wrap:wrap">${u.ativo === false ? '<span class="badge danger">Desativado</span>' : u.trocarSenha ? '<span class="badge warn">Aguardando 1º acesso</span>' : '<span class="badge success">Ativo</span>'}${planoBadge(u)}</div>
           <div class="u-actions">
+            <button class="btn sm icon ghost" data-act="ver" data-u="${esc(k)}" title="Ver atividades">${ic('folder')}</button>
             <button class="btn sm icon ghost" data-act="edit" data-u="${esc(k)}" title="Editar">${ic('edit')}</button>
             ${me ? '' : `
+            <button class="btn sm icon ghost" data-act="reset" data-u="${esc(k)}" title="Redefinir senha">${ic('key')}</button>
             <button class="btn sm icon ghost" data-act="toggle" data-u="${esc(k)}" title="${u.ativo === false ? 'Reativar' : 'Desativar'}">${ic(u.ativo === false ? 'unlock' : 'lock')}</button>
             <button class="btn sm icon ghost" data-act="del" data-u="${esc(k)}" title="Excluir" style="color:var(--danger)">${ic('trash')}</button>`}
           </div></div>`; }).join('') || '<div class="empty"><p>Nenhum usuário encontrado.</p></div>'}
@@ -3562,7 +3022,9 @@ function admProfs() {
   bindConvites();
   $$('[data-act]').forEach(b => b.onclick = () => {
     const k = b.dataset.u, u = S.conf.usuarios[k];
+    if (b.dataset.act === 'ver') { S.ownerFilter = k; go('atividades'); }
     if (b.dataset.act === 'edit') profDialog(k);
+    if (b.dataset.act === 'reset') resetPw(k, u);
     if (b.dataset.act === 'toggle') toggleUser(k, u);
     if (b.dataset.act === 'del') deleteUser(k, u);
   });
@@ -3658,6 +3120,21 @@ function showCredentials(nome, user, pw, isNew) {
       m.$('#crMail').onclick = () => { location.href = `mailto:${encodeURIComponent(em)}?subject=${encodeURIComponent('Acesso à plataforma de entregas')}&body=${encodeURIComponent(msg)}`; };
     }});
 }
+async function resetPw(k, u) {
+  if (!await confirmDlg(`Gerar nova senha temporária para ${u.nome}? A senha atual deixará de funcionar e o professor será desconectado.`, {ok:'Redefinir senha'})) return;
+  try {
+    const pw = genPw();
+    await saveConfig(async c => {
+      const x = c.usuarios[k], keys = await makeKeys(pw);
+      x.pub = keys.pub; x.chave = keys.chave; x.trocarSenha = true;
+      if (c.sisPub && S.sess.sis) x.chaveSis = {rev:c.sisRev, box: await seal(keys.pub, S.sess.sis)}; else delete x.chaveSis;
+      registrar(c, `Redefiniu a senha de @${k}`);
+      for (const cid of Object.keys(x.cofres)) x.cofres[cid] = {versao:c.contas[cid].versao, box: await seal(keys.pub, tokOf(cid))};
+      x.sessaoRev = Date.now();
+    });
+    admProfs(); showCredentials(u.nome, k, pw, false);
+  } catch (e) { toast(friendlyError(e), 'error'); }
+}
 async function toggleUser(k, u) {
   const off = u.ativo !== false;
   if (off && !await confirmDlg(`Desativar o acesso de ${u.nome}? Ele será desconectado em até 1 minuto. As atividades e entregas dele continuam guardadas.`, {ok:'Desativar', danger:true})) return;
@@ -3684,6 +3161,7 @@ function admInsts() {
         <div class="info-list" style="margin:0"><div><span>Usuários</span><b>${s.prof}</b></div><div><span>Atividades</span><b>${s.atv}</b></div><div><span>Entregas</span><b>${s.ent}</b></div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button class="btn sm" data-iprof="${esc(k)}">${ic('users')} Professores</button>
+          <button class="btn sm" data-iatv="${esc(k)}">${ic('folder')} Atividades</button>
           <button class="btn sm ghost" data-iren="${esc(k)}">${ic('edit')} Renomear</button>
           ${!sozinha && !s.prof ? `<button class="btn sm danger-ghost" data-idel="${esc(k)}">${ic('trash')} Remover</button>` : ''}
         </div></div>`; }).join('')}
@@ -3692,6 +3170,7 @@ function admInsts() {
   $('#addInst').onclick = () => instDialog();
   $$('[data-iren]').forEach(b => b.onclick = () => instDialog(b.dataset.iren));
   $$('[data-iprof]').forEach(b => b.onclick = () => { S.admInst = b.dataset.iprof; history.replaceState(null, '', '#/admin/professores'); viewAdmin('professores'); });
+  $$('[data-iatv]').forEach(b => b.onclick = () => { S.ownerFilter = 'inst:' + b.dataset.iatv; go('atividades'); });
   $$('[data-idel]').forEach(b => b.onclick = async () => {
     const k = b.dataset.idel, n = instNome(k);
     if (!await confirmDlg(`Remover a instituição “${n}”? Ela não tem usuários cadastrados.`, {ok:'Remover', danger:true})) return;
@@ -3740,10 +3219,10 @@ function admContas() {
   admBody(`
     ${syncWarnings()}
     <div class="callout info" style="margin-bottom:18px">${ic('zap')}<div><b>Como escalar:</b> cada conta GitHub tem limites próprios (cerca de 500 envios de conteúdo por hora; cada 3 MB de arquivo de aluno conta como um envio). Para muitos professores, adicione contas extras e distribua os professores entre elas — novos cadastros vão automaticamente para a conta menos ocupada.</div></div>
-    <div class="atv-grid">${contas.map(([cid, c]) => { const n = us.filter(u => u.conta === cid).length; const atv = Object.values(S.agg || {}).filter(i => i.c === cid);
+    <div class="atv-grid">${contas.map(([cid, c]) => { const n = us.filter(u => u.conta === cid).length; const atv = S.list.filter(i => i.conta === cid);
       return `<div class="card conta-card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div style="display:flex;gap:12px;align-items:center;min-width:0"><span class="av" style="--h:${hue(cid)}">${ic('shield')}</span><div style="min-width:0"><b style="display:block">@${esc(cid)}</b><small class="muted">versão da credencial ${c.versao}</small></div></div>${c.principal ? '<span class="badge accent">Principal</span>' : ''}</div>
-        <div class="info-list" style="margin:0"><div><span>Professores</span><b>${n}</b></div><div><span>Atividades</span><b>${atv.length}</b></div><div><span>Entregas</span><b>${atv.reduce((a, i) => a + i.n, 0)}</b></div></div>
+        <div class="info-list" style="margin:0"><div><span>Professores</span><b>${n}</b></div><div><span>Atividades</span><b>${atv.length}</b></div><div><span>Entregas</span><b>${atv.reduce((a, i) => a + i.entregas.length, 0)}</b></div></div>
         <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px"><span class="muted">Consultas livres nesta hora</span><b data-rt="${esc(cid)}">…</b></div><div class="meter"><i data-rm="${esc(cid)}" style="width:0"></i></div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-rot="${esc(cid)}">${ic('refresh')} Trocar token</button>${!c.principal && !n ? `<button class="btn sm danger-ghost" data-rmc="${esc(cid)}">${ic('trash')} Remover</button>` : ''}<a class="btn sm ghost" target="_blank" rel="noopener" href="https://gist.github.com/${esc(cid)}">${ic('external')} Gists</a></div>
       </div>`; }).join('')}
@@ -3846,17 +3325,10 @@ function admSistema() {
     <section class="card form-card"><h3>${ic('clock')} Retenção de arquivos</h3><p>Por quanto tempo os arquivos dos alunos ficam na nuvem. Vale para as atividades criadas a partir de agora; as existentes mantêm o prazo com que foram criadas.</p>
       <div class="input-group" style="max-width:360px"><select class="input" id="sRet">${[10, 15, 30, 60, 90].map(n => `<option value="${n}" ${(c.retencaoDias || RETENCAO_DIAS) === n ? 'selected' : ''}>${n} dias após o prazo</option>`).join('')}</select><button class="btn" id="sRetOk">Salvar</button></div>
       <div class="callout info" style="margin-top:12px">${ic('trash')}<div>Sem prazo, ou em entrega atrasada, conta a partir do envio. A limpeza é feita automaticamente pelo app de professores e administradores enquanto estiverem em uso. Dados da entrega, notas e devolutivas são mantidos. Prazos maiores ocupam mais espaço nas contas do GitHub.</div></div></section>
-    <section class="card form-card"><h3>${ic('zap')} Correção por IA (Cátedra)</h3><p>Endereço do servidor do Cátedra usado pelos professores para a correção por IA. Cada professor conecta a própria conta do Cátedra em Configurações; as correções contam na cota dele.</p>
-      <div class="input-group" style="max-width:520px"><input class="input" id="sCat" value="${esc(c.catedraApi || CAT_API_PADRAO)}"><button class="btn" id="sCatOk">Salvar</button><button class="btn" id="sCatTeste">Testar</button></div>
-      <p class="hint" style="margin-top:8px" id="sCatInfo">É preciso publicar no Cloudflare o worker.js do Cátedra com a integração (versão 2026.12.1-1 ou mais nova).</p></section>
-    <section class="card form-card"><h3>${ic('lock')} Proteção de dados (LGPD) <span class="badge success">ativa</span></h3>
-      <p>Cada professor tem uma <b>chave de dados exclusiva</b>, gerada no aparelho dele e liberada só pela senha dele. As entregas, listas de turma e prorrogações são cifradas no aparelho do aluno com essa chave. <b>Você, como gestor, não tem acesso</b> às atividades e aos dados dos alunos de outros professores — vê apenas números de uso. O Aviso de Privacidade aparece para alunos, professores e gestores.</p>
-      <div class="info-list" style="margin:0 0 14px"><div><span>Professores com chave de dados</span><b>— (fica no perfil de cada um)</b></div><div><span>Aviso de Privacidade</span><b><a href="javascript:avisoPrivacidade()">ver como aparece</a></b></div></div>
-      <div class="row"><div class="field"><label for="lgEnc">Encarregado de dados (nome)</label><input class="input" id="lgEnc" maxlength="80" value="${esc(c.lgpd?.encarregado || '')}" placeholder="Ex.: Coordenação pedagógica"></div>
-      <div class="field"><label for="lgCont">Contato para pedidos de titulares</label><input class="input" id="lgCont" maxlength="120" value="${esc(c.lgpd?.contato || '')}" placeholder="e-mail ou telefone"></div></div>
-      <button class="btn" id="lgSalvar">${ic('check')} Salvar contato</button>
-      <p class="hint" style="margin-top:8px">O contato aparece no Aviso de Privacidade, inclusive para os alunos (nas atividades criadas ou editadas depois de salvar). Recomenda-se revisar o aviso com o setor jurídico da instituição.</p></section>
-    <section class="card form-card"><h3>${ic('download')} Backup</h3><p>Baixa um arquivo .zip com a configuração e <b>as suas atividades</b> (por LGPD, atividades de outros professores não entram). Os arquivos enviados pelos alunos não entram — use <b>Baixar tudo</b> em cada atividade para eles.</p>
+    <section class="card form-card"><h3>${ic('lock')} Proteção dos dados dos alunos <span class="badge ${c.sisPub ? 'success' : 'warn'}">${c.sisPub ? 'ativa' : 'inativa'}</span></h3>
+      <p>Nas atividades com proteção, o nome, a matrícula, o e-mail, o comentário e os arquivos de cada entrega são cifrados no aparelho do aluno. Só professores e administradores conseguem ler. Quem tiver o link consegue enviar, mas não ler as entregas dos colegas.</p>
+      <div class="info-list" style="margin:0"><div><span>Usuários com a chave</span><b>${Object.values(c.usuarios).filter(u => u.chaveSis).length} de ${Object.keys(c.usuarios).length}</b></div><div><span>Entregas antigas</span><b>continuam legíveis como antes</b></div></div></section>
+    <section class="card form-card"><h3>${ic('download')} Backup</h3><p>Baixa um arquivo .zip com a configuração e todas as atividades (dados das entregas, notas e devolutivas). Os arquivos enviados pelos alunos não entram — use <b>Baixar tudo</b> em cada atividade para eles.</p>
       <button class="btn" id="sBkp">${ic('download')} Baixar backup completo</button><p class="hint" style="margin-top:8px">As entregas protegidas ficam cifradas no backup, como no GitHub. Guarde o arquivo em local seguro.</p></section>
     <section class="card form-card"><h3>${ic('refresh')} Histórico de ações</h3><p>Últimas alterações administrativas.</p>
       ${(c.log || []).length ? `<div style="max-height:320px;overflow:auto">${[...c.log].reverse().slice(0, 60).map(l => `<div class="file-row"><div class="t"><b style="font-weight:600">${esc(l.acao)}</b><small>${esc(profName(l.por))} · ${esc(fmtDT(l.em))}</small></div></div>`).join('')}</div>` : '<p class="muted small">Nenhuma ação registrada ainda.</p>'}</section>
@@ -3887,105 +3359,9 @@ function admSistema() {
       toast('Configurações de indicação salvas', 'success'); $('#shell')?.remove(); route();
     } catch (e) { toast(friendlyError(e), 'error'); }
   };
-  $('#sCatOk').onclick = async () => { const v = $('#sCat').value.trim().replace(/\/+$/, ''); if (!/^https:\/\/[a-z0-9.-]+/.test(v)) return toast('Endereço inválido', 'error');
-    try { await saveConfig(c => { c.catedraApi = v; registrar(c, `Definiu o servidor do Cátedra: ${v}`); }); toast('Servidor do Cátedra salvo', 'success'); } catch (e) { toast(friendlyError(e), 'error'); } };
-  $('#sCatTeste').onclick = async ev => { const b = ev.currentTarget; busy(b, true); try { const h = await catFetch($('#sCat').value.trim().replace(/\/+$/, ''), '/health'); const ok = verNumCat(h.versao) >= verNumCat('2026.12.1-1');
-      $('#sCatInfo').innerHTML = `Servidor respondeu: versão <b>${esc(h.versao || '?')}</b> · IA ${h.ia?.configurada ? 'configurada' : '<b>não configurada</b>'}. ${ok ? 'Integração disponível.' : '<b>Atualize o worker.js do Cátedra</b> para a versão com a integração.'}`; } catch (e) { $('#sCatInfo').textContent = friendlyError(e); } busy(b, false); };
-  $('#lgSalvar').onclick = async () => { const enc = $('#lgEnc').value.trim(), contato = $('#lgCont').value.trim();
-    try { await saveConfig(c => { c.lgpd = {encarregado:enc || undefined, contato:contato || undefined}; registrar(c, 'Atualizou o contato do encarregado de dados (LGPD)'); }); toast('Contato salvo', 'success'); } catch (e) { toast(friendlyError(e), 'error'); } };
   $('#sRetOk').onclick = async () => { const v = +$('#sRet').value; try { await saveConfig(c => { c.retencaoDias = v; registrar(c, `Definiu a retenção de arquivos em ${v} dias`); }); toast(`Novas atividades guardarão os arquivos por ${v} dias`, 'success'); } catch (e) { toast(friendlyError(e), 'error'); } };
   $('#sBkp').onclick = () => backupCompleto($('#sBkp'));
   $('#sPub').onclick = async () => { const b = $('#sPub'); busy(b, true, 'Publicando…'); try { await publishApp(); toast('App publicado! Pode levar até 1 minuto para atualizar.', 'success', 5000); admSistema(); } catch (e) { busy(b, false); toast(friendlyError(e), 'error'); } };
-}
-
-/* ---------- Esqueci minha senha: o próprio professor cria uma senha nova com o arquivo de recuperação ----------
-   Por proteção de dados, o gestor não redefine senhas. O arquivo contém a chave de login do professor: com ela, o
-   app cifra a chave de novo com a senha nova e grava no perfil dele (a versão mais recente da chave é a que vale). */
-function viewRecuperar() {
-  S.mode = 'prof';
-  if (!BOOT) return viewInstall();
-  $('#app').innerHTML = authLayout('Esqueceu a senha?', 'Crie uma senha nova com o seu arquivo de recuperação. Por proteção de dados, só você pode fazer isso — a administração não tem acesso à sua senha nem aos dados dos seus alunos.', `
-    <div class="card setup-card"><form id="rcForm" autocomplete="off">
-      <div class="eyebrow">Recuperar acesso</div><h2>Nova senha</h2>
-      <div class="field"><label for="rcUser">Usuário <span class="req">*</span></label><input class="input" id="rcUser" autocapitalize="off" spellcheck="false" value="${esc(store.get('lastUser', ''))}"></div>
-      <div class="field"><label for="rcArq">Arquivo de recuperação <span class="req">*</span></label><input class="input" id="rcArq" type="file" accept=".json,application/json" style="padding:9px"><span class="hint">O arquivo <code>chave-recuperacao-….json</code> que você baixou em Configurações.</span></div>
-      <div class="row">${pwField('rcPw', 'Senha nova', 'mín. 8 caracteres', 'new-password')}${pwField('rcPw2', 'Confirmar', '', 'new-password')}</div>
-      <button class="btn primary lg block" id="rcBtn" type="submit">${ic('key')} Criar senha nova</button>
-      <p class="small muted" style="margin-top:14px">Sem o arquivo não é possível recuperar a conta. Nesse caso, peça ao gestor para excluir seu cadastro e cadastrar você de novo — as entregas protegidas antigas continuarão ilegíveis, por segurança.</p>
-      <p style="text-align:center;margin-top:10px"><a href="#/" class="small">Voltar para a entrada</a></p>
-    </form></div>`);
-  bindEyes();
-  $('#rcForm').onsubmit = async ev => {
-    ev.preventDefault();
-    const user = norm($('#rcUser').value), f = $('#rcArq').files[0], pw = $('#rcPw').value;
-    if (!user) return toast('Informe o usuário', 'error');
-    if (!f) return toast('Escolha o arquivo de recuperação', 'error');
-    if (pw.length < 8) return toast('A senha precisa ter pelo menos 8 caracteres.', 'error');
-    if (pw !== $('#rcPw2').value) return toast('As senhas não conferem.', 'error');
-    const btn = $('#rcBtn'); busy(btn, true, 'Verificando…');
-    try {
-      let j; try { j = JSON.parse(await f.text()); } catch { throw new Error('Arquivo de recuperação inválido.'); }
-      if (j.tipo !== 'chave-de-dados' || !j.login?.priv) throw new Error('Este arquivo não permite criar senha nova (é de uma versão anterior). Baixe um novo em Configurações quando conseguir entrar.');
-      if (norm(j.usuario || '') !== user) throw new Error('Este arquivo é de outro usuário.');
-      const conf = await fetchConfigPublic(), u = conf.usuarios?.[user];
-      if (!u) throw new Error('Usuário não encontrado.');
-      if (u.ativo === false) throw new Error('Seu acesso está desativado. Fale com o gestor da plataforma.');
-      if (!u.pub || u.pub.x !== j.login.pub?.x) throw new Error('Este arquivo não corresponde à sua conta atual.');
-      const raw = b64d(j.login.priv);
-      await crypto.subtle.importKey('pkcs8', raw, EC, false, ['deriveKey']);
-      busy(btn, true, 'Gravando a senha nova…');
-      const chave = await wrapPriv(raw, pw); chave.rev = Date.now();
-      const c = conf.contas[u.perfilOwner] || conf.contas[u.conta];
-      if (!c?.lk) throw new Error('Não foi possível gravar agora. Tente mais tarde ou fale com o gestor.');
-      const token = decodeLink(c.lk).t;
-      let remote = {}; try { remote = JSON.parse((await gh('/gists/' + u.perfil, {token})).data.files['perfil.json'].content) || {}; } catch {}
-      await gh('/gists/' + u.perfil, {method:'PATCH', token, body:{files:{'perfil.json':{content:JSON.stringify({...remote, usuario:user, chave, atualizadoEm:new Date().toISOString()}, null, 1)}}}});
-      busy(btn, true, 'Entrando…');
-      const sess = await doLogin(user, pw, true);
-      store.set('lastUser', sess.user); startPolling();
-      toast('Senha nova criada. Bem-vindo(a) de volta!', 'success', 5000);
-      history.replaceState(null, '', location.pathname + location.search + '#/'); route();
-    } catch (e) { busy(btn, false); toast(e.status ? friendlyError(e) : e.message, 'error', 7000); }
-  };
-}
-
-/* ---------- LGPD: Aviso de Privacidade (mostrado a alunos, professores e gestores) ---------- */
-function avisoPrivacidade() {
-  const a = Stu.d?.atv, inst = a?.instituicao || (S.sess ? instsNomes(S.conf?.usuarios?.[S.sess.user]) : '') || S.conf?.instituicao || BOOT?.inst || 'a instituição de ensino';
-  const contato = a?.lgpdContato || S.conf?.lgpd?.contato || '', enc = a?.lgpdEncarregado || S.conf?.lgpd?.encarregado || '';
-  const ret = a ? retDias(a) : (S.conf?.retencaoDias || RETENCAO_DIAS);
-  const sec = (t, h) => `<div style="margin-bottom:14px"><b style="display:block;margin-bottom:4px">${t}</b><div style="color:var(--text-2);font-size:14px;line-height:1.55">${h}</div></div>`;
-  modal({title:'Aviso de Privacidade', size:'lg', body:`
-    <div class="callout success" style="margin-bottom:16px">${ic('lock')}<div><b>Seus dados são protegidos.</b> Os dados de cada entrega são criptografados no próprio aparelho de quem envia e só o(a) professor(a) responsável pela atividade consegue lê-los. Nem a administração da plataforma nem o serviço de armazenamento têm acesso ao conteúdo.</div></div>
-    ${sec('Quem é responsável', `${esc(inst)}, por meio do(a) professor(a) responsável por cada atividade, decide sobre o uso dos dados (controlador, conforme a Lei 13.709/2018 — LGPD). A plataforma ${esc(APP)} é a ferramenta usada para receber os trabalhos.`)}
-    ${sec('Quais dados', 'Do aluno: nome, matrícula, e-mail (quando pedido), comentário, link e arquivos enviados, data e hora do envio. Do professor: nome, usuário e e-mail. Não coletamos localização, contatos nem dados de navegação para publicidade.')}
-    ${sec('Para quê', 'Somente para receber, avaliar e devolver os trabalhos acadêmicos, emitir o comprovante de envio e permitir a consulta da avaliação pelo protocolo. Os dados não são vendidos, não são usados para propaganda e não são compartilhados com terceiros.')}
-    ${sec('Como protegemos', 'Criptografia no aparelho do aluno com a chave exclusiva do professor (que só a senha dele libera); senhas nunca são armazenadas; o gestor da plataforma vê apenas números (quantidade de atividades e entregas), nunca nomes, trabalhos ou notas de alunos de outros professores.')}
-    ${sec('Correção por inteligência artificial', 'Quando o(a) professor(a) escolhe a correção por IA numa atividade, o texto (ou as fotos) do trabalho — sem nome, matrícula ou e-mail — é enviado ao serviço de correção Cátedra e a um provedor de IA (como Anthropic, OpenAI ou Google) apenas para gerar a nota e o parecer. O trabalho não é guardado por esses serviços para outros fins; o Cátedra guarda somente o resultado da correção, por até 45 dias, até ser importado pelo(a) professor(a). A página de envio avisa quando a atividade usa IA, e o(a) professor(a) pode revisar qualquer nota.')}
-    ${sec('Onde ficam guardados', 'Em servidores do GitHub (Microsoft), que podem estar fora do Brasil. Como o conteúdo vai criptografado, o provedor não consegue lê-lo (transferência internacional com garantias, art. 33 da LGPD).')}
-    ${sec('Por quanto tempo', `Os arquivos enviados ficam guardados por até ${ret} dias após o prazo da atividade (ou após o envio) e depois são apagados automaticamente. Os dados da entrega e a avaliação permanecem enquanto a atividade existir, e o professor pode excluí-los a qualquer momento.`)}
-    ${sec('Seus direitos', `Você pode pedir confirmação, acesso, correção ou exclusão dos seus dados (art. 18 da LGPD). O aluno pode excluir a própria entrega em <b>Minhas entregas</b>, no mesmo aparelho em que enviou. Para os demais pedidos, fale com o(a) professor(a) da atividade${contato ? ` ou com o encarregado de dados${enc ? ` (${esc(enc)})` : ''}: <b class="selectable">${esc(contato)}</b>` : ' ou com a coordenação da instituição'}.`)}
-    ${sec('Crianças e adolescentes', 'Quando o aluno for menor de idade, os dados são tratados no seu melhor interesse e somente para as finalidades escolares descritas acima (art. 14 da LGPD).')}`,
-    footer:`<button class="btn primary" data-close>Entendi</button>`});
-}
-window.avisoPrivacidade = avisoPrivacidade;
-const seloLGPD = (txt = 'Dados protegidos · LGPD') => `<button type="button" class="lgpd-selo" onclick="avisoPrivacidade()">${ic('lock')}<span>${txt}</span></button>`;
-// aluno exclui a própria entrega (direito de exclusão, art. 18)
-async function stuExcluir(eid) {
-  if (!await confirmDlg('Excluir esta entrega? O professor deixará de vê-la e os arquivos enviados serão apagados. Isso não pode ser desfeito.', {ok:'Excluir minha entrega', danger:true, title:'Excluir entrega'})) return;
-  const token = Stu.info.t;
-  try {
-    const g = (await gh('/gists/' + Stu.d.id, {token})).data;
-    const file = Object.keys(g.files).find(n => n.startsWith('entrega_') && (() => { try { return JSON.parse(g.files[n].content).id === eid; } catch { return false; } })());
-    if (!file) throw new ApiError(404, 'Entrega não encontrada (pode já ter sido excluída).');
-    const e = JSON.parse(g.files[file].content), files = {[file]: null};
-    try { const av = JSON.parse(g.files['avaliacoes.json']?.content || '{}'); if (av[eid]) { delete av[eid]; files['avaliacoes.json'] = {content: JSON.stringify(av, null, 2)}; } } catch {}
-    await gh('/gists/' + Stu.d.id, {method:'PATCH', token, body:{files}});
-    if (e.anexoGist) await gh('/gists/' + e.anexoGist, {method:'DELETE', token}).catch(() => {});
-    store.set('stu:' + Stu.d.id, store.get('stu:' + Stu.d.id, []).filter(x => x.id !== eid));
-    await refreshStu(); paintMine();
-    toast('Entrega excluída. Seus dados foram removidos.', 'success', 5000);
-  } catch (er) { toast(er.status ? friendlyError(er) : er.message, 'error', 6000); }
 }
 
 /* ---------- página do convite (professor faz o próprio cadastro) ---------- */
@@ -4085,7 +3461,7 @@ function aguardaCadastro(id, p) {
    ========================================================= */
 const Stu = {files:[], tab:'enviar', timer:null};
 function stuShell(inner) {
-  $('#app').innerHTML = `<div class="stu"><header class="stu-bar">${LOGO}<div style="flex:1;min-width:0"><b>${APP}</b><small>${esc(Stu.d?.atv?.instituicao ? 'Envio de trabalho · ' + Stu.d.atv.instituicao : 'Envio de trabalho')}</small></div><button class="btn icon ghost install-btn" style="color:#fff" ${deferredPrompt ? '' : 'hidden'} onclick="installApp()" title="Instalar app">${ic('phone')}</button></header><main class="stu-main" id="stuMain">${inner}<footer class="stu-foot">${ic('lock')}<span>Seus dados são criptografados neste aparelho e só o(a) professor(a) desta atividade consegue lê-los — nem a administração da plataforma tem acesso. <a href="javascript:avisoPrivacidade()">Aviso de Privacidade (LGPD)</a></span></footer></main></div>`;
+  $('#app').innerHTML = `<div class="stu"><header class="stu-bar">${LOGO}<div style="flex:1;min-width:0"><b>${APP}</b><small>${esc(Stu.d?.atv?.instituicao ? 'Envio de trabalho · ' + Stu.d.atv.instituicao : 'Envio de trabalho')}</small></div><button class="btn icon ghost install-btn" style="color:#fff" ${deferredPrompt ? '' : 'hidden'} onclick="installApp()" title="Instalar app">${ic('phone')}</button></header><main class="stu-main" id="stuMain">${inner}</main></div>`;
 }
 function stuError(t, p) { stuShell(`<div class="card"><div class="empty"><div class="empty-ic" style="background:var(--danger-50);color:var(--danger)">${ic('alert')}</div><h3>${esc(t)}</h3><p>${esc(p)}</p><button class="btn" onclick="location.reload()">${ic('refresh')} Tentar novamente</button></div></div>`); }
 async function startStudentShort(code) {
@@ -4168,9 +3544,7 @@ function paintStuForm(open) {
       <div class="flist" id="flist"></div></div>` : ''}
     ${needLink ? `<div class="field"><label for="tLink">Link do trabalho ${a.modo === 'link' ? '<span class="req">*</span>' : '<span class="muted">(opcional)</span>'}</label><input class="input" id="tLink" type="url" inputmode="url" placeholder="https://drive.google.com/… ou https://github.com/…"><span class="hint">Confira se o link está com acesso liberado para o professor.</span></div>` : ''}
     <div class="field"><label for="tCom">Comentário para o professor <span class="muted">(opcional)</span></label><textarea class="input" id="tCom" rows="3" maxlength="1500" placeholder="Alguma observação sobre o trabalho?"></textarea></div>
-    <label class="check" style="margin-bottom:10px"><input type="checkbox" id="tDecl"><span>Declaro que este trabalho é de minha autoria e que as fontes utilizadas foram devidamente citadas.</span></label>
-    ${a.ia ? `<div class="callout info small" style="margin-bottom:12px">${ic('zap')}<div><b>Correção por inteligência artificial.</b> Depois do envio, o texto (ou as fotos) do seu trabalho — sem seu nome nem matrícula — é enviado ao serviço de correção Cátedra e a um provedor de IA apenas para gerar a correção. Arquivos aceitos para a IA: PDF, Word (.docx), TXT ou fotos.</div></div>` : ''}
-    <label class="check" style="margin-bottom:18px"><input type="checkbox" id="tLgpd"><span>Li o <a href="javascript:avisoPrivacidade()">Aviso de Privacidade</a> e concordo com o uso dos meus dados para a entrega e a avaliação deste trabalho.</span></label>
+    <label class="check" style="margin-bottom:18px"><input type="checkbox" id="tDecl"><span>Declaro que este trabalho é de minha autoria e que as fontes utilizadas foram devidamente citadas.</span></label>
     ${!a.permitirReenvio ? `<div class="callout info small" style="margin-bottom:16px">${ic('alert')}<div>Esta atividade aceita <b>apenas um envio</b> por aluno. Confira tudo antes de enviar.</div></div>` : ''}
     <button class="btn primary lg block" type="submit" id="tSend">${ic('send')} Enviar trabalho</button>
   </form>`;
@@ -4223,7 +3597,6 @@ async function stuSubmit() {
   const bad = Stu.files.find(f => fileProblem(f, a)); if (bad) return toast(`“${bad.name}”: ${fileProblem(bad, a)}`, 'error');
   if (Stu.files.reduce((s, f) => s + f.size, 0) > MAX_TOTAL_MB * 1048576) return toast(`A soma dos arquivos passa de ${MAX_TOTAL_MB} MB`, 'error');
   if (!$('#tDecl').checked) return toast('Confirme a declaração de autoria', 'error');
-  if (!$('#tLgpd').checked) return toast('Confirme a leitura do Aviso de Privacidade', 'error');
   store.set('stu:perfil', {nome:v.nome, matricula:v.matricula, email:v.email});
 
   const steps = [Stu.files.length ? 'Preparando arquivos' : null, Stu.files.length ? 'Enviando arquivos' : null, 'Registrando entrega', 'Confirmando recebimento'].filter(Boolean);
@@ -4292,9 +3665,6 @@ async function stuSubmit() {
     if (!await conferir()) { await gravar(); if (!await conferir()) { registrada = false; throw new ApiError(500, 'O envio não foi confirmado pela atividade. Tente novamente.'); } }
     setStep(steps.length); $('#ptxt', m.el).textContent = 'Concluído!';
     const mine = store.get('stu:' + Stu.d.id, []); mine.unshift(Stu.pend); store.set('stu:' + Stu.d.id, mine);
-    // cópia dos arquivos no aparelho do aluno (continua disponível mesmo depois que a nuvem apagar)
-    try { for (let i = 0; i < Stu.files.length; i++) { const fl = Stu.files[i]; await ldbPut({k:`aluno|${Stu.d.id}|${id}|${i}`, dono:'aluno', gid:Stu.d.id, eid:id, i, nome:fl.name, tipo:fl.type || '', tamanho:fl.size, partes:[await fl.arrayBuffer()], salvoEm:Date.now()}); } pedeArmazenamentoPersistente(); } catch {}
-    Stu.iaArquivos = A.ia ? [...Stu.files] : null; Stu.iaEstado = A.ia ? {fase:'fila'} : null;
     Stu.done = plain; Stu.files = []; closedOk = true; try { wakeLock?.release(); } catch {}
     await sleep(500); m.close(); Stu.tab = 'enviar'; paintStudent(); window.scrollTo({top:0, behavior:'smooth'});
   } catch (e) {
@@ -4331,7 +3701,6 @@ function paintDone() {
     <div class="proto selectable">${esc(e.protocolo)}<button class="btn icon sm ghost" id="cpP" title="Copiar">${ic('copy')}</button></div>
     <p class="small muted">Guarde este protocolo · ${fmtDTlong(e.enviadoEm)}</p>
     ${(e.arquivos || []).length ? `<div class="callout info small" style="max-width:460px;margin:16px auto 0;text-align:left">${ic('clock')}<div>Seus arquivos ficam na nuvem até <b>${fmtDia(expiraEm(e, a))}</b> e depois são apagados automaticamente. Guarde uma cópia; nota e devolutiva continuam disponíveis aqui.</div></div>` : ''}
-    ${a.ia ? `<div id="iaBox" style="max-width:560px;margin:20px auto 0;text-align:left"></div>` : ''}
     <div class="info-list" style="text-align:left;max-width:420px;margin:20px auto 0">
       <div><span>Aluno</span><b>${esc(e.nome)}</b></div>
       ${e.matricula ? `<div><span>Matrícula</span><b>${esc(e.matricula)}</b></div>` : ''}
@@ -4347,30 +3716,6 @@ function paintDone() {
   $('#dlRec').onclick = () => comprovante(e, a);
   $('#goMine').onclick = () => { Stu.tab = 'minhas'; paintStudent(); };
   const ag = $('#again'); if (ag) ag.onclick = () => { Stu.done = null; paintStudent(); };
-  if (a.ia) { pintaIA(); if (Stu.iaEstado?.fase === 'fila') corrigeAluno(); }
-}
-// correção por IA logo depois do envio (fluxo do Cátedra: "Corrigindo…" e depois a nota)
-function pintaIA() {
-  const box = $('#iaBox'), st = Stu.iaEstado; if (!box || !st) return;
-  if (st.fase === 'fila' || st.fase === 'lendo' || st.fase === 'corrigindo') box.innerHTML = `<div class="callout info">${ic('loader', 'spin')}<div><b>${st.fase === 'lendo' ? 'Lendo o seu trabalho…' : 'Corrigindo com IA…'}</b><br><span class="small">Esta atividade é corrigida por inteligência artificial (Cátedra). Isso leva de alguns segundos a um minuto — pode deixar a página aberta.</span></div></div>`;
-  else if (st.fase === 'ok' && st.r) box.innerHTML = `<div class="label" style="margin-bottom:8px">${ic('zap')} Correção por IA</div>${relatorioIA(st.r, {aluno:true})}<p class="small muted" style="margin-top:8px">O(a) professor(a) pode revisar esta nota.</p>`;
-  else if (st.fase === 'ok') box.innerHTML = `<div class="callout success">${ic('check')}<div><b>Correção concluída.</b> A nota será liberada pelo(a) professor(a) — acompanhe em “Minhas entregas”.</div></div>`;
-  else box.innerHTML = `<div class="callout warn" style="align-items:center">${ic('alert')}<div style="flex:1"><b>Não foi possível corrigir por IA agora.</b> ${esc(st.erro || '')} Sua entrega está registrada normalmente e será corrigida.</div>${st.podeTentar ? `<button class="btn sm" id="iaRetry">Tentar de novo</button>` : ''}</div>`;
-  const rt = $('#iaRetry'); if (rt) rt.onclick = () => corrigeAluno();
-}
-async function corrigeAluno() {
-  const A = Stu.d.atv, e = Stu.done, arqs = Stu.iaArquivos || []; if (!A.ia || !e) return;
-  Stu.iaEstado = {fase:'lendo'}; pintaIA();
-  try {
-    if (!arqs.length) throw Object.assign(new Error('A IA corrige arquivos (PDF, Word, TXT ou fotos); entregas só com link são corrigidas pelo professor.'), {final:true});
-    const c = await extraiConteudo(arqs);
-    if (!c.text && !c.images.length) throw Object.assign(new Error(c.avisos.join(' ') || 'Não foi possível ler o conteúdo do arquivo.'), {final:true});
-    Stu.iaEstado = {fase:'corrigindo'}; pintaIA();
-    const r = await corrigeComIA(A.ia, e.id, c);
-    Stu.iaEstado = {fase:'ok', r:r.resultado}; Stu.iaArquivos = null;
-    const mine = store.get('stu:' + Stu.d.id, []), x = mine.find(m => m.id === e.id); if (x) { x.ia = r.resultado || {pendente:true}; store.set('stu:' + Stu.d.id, mine); }
-  } catch (er) { Stu.iaEstado = {fase:'erro', erro: er.status != null ? friendlyError(er) : er.message, podeTentar: !er.final && er.status !== 403 && er.status !== 400}; }
-  pintaIA();
 }
 function paintMine() {
   const mine = store.get('stu:' + Stu.d.id, []);
@@ -4380,10 +3725,7 @@ function paintMine() {
       ${(e.arquivos || []).length || e.link ? `<div class="small muted" style="margin-top:8px">${[(e.arquivos || []).map(f => esc(f.nome)).join(', '), e.link ? 'Link enviado' : ''].filter(Boolean).join(' · ')}</div>` : ''}
       ${(e.arquivos || []).length ? `<div class="small" style="margin-top:6px;display:flex;align-items:center;gap:6px;color:${e.removidoEm ? 'var(--muted)' : 'var(--warn)'}">${ic('clock')}${e.removidoEm ? `Arquivos removidos da nuvem em ${fmtDia(e.removidoEm)}` : `Arquivos guardados até ${fmtDia(expiraEm(e, Stu.d.atv))}`}</div>` : ''}
       ${av.nota != null && av.nota !== '' ? `<div style="margin-top:12px;display:flex;align-items:baseline;gap:8px"><span class="small muted">Nota</span><span class="nota-big">${esc(String(av.nota).replace('.', ','))}</span></div>` : ''}
-      ${av.feedback ? `<div class="fb">${esc(av.feedback)}</div>` : ''}
-      ${(() => { const loc = mine.find(m => m.id === e.id); return loc?.ia?.relatorio && (!av.status || av.origem === 'ia') ? `<details style="margin-top:8px"><summary class="small" style="cursor:pointer;font-weight:600">${ic('zap')} Ver correção da IA</summary><div style="margin-top:8px">${relatorioIA(loc.ia, {aluno:true})}</div></details>` : ''; })()}
-      <div data-stloc="${esc(e.id)}" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"></div>
-      ${mine.some(m => m.id === e.id) ? `<div style="margin-top:10px;text-align:right"><button class="btn sm danger-ghost" data-stdel="${esc(e.id)}">${ic('trash')} Excluir minha entrega</button></div>` : ''}</div>`; };
+      ${av.feedback ? `<div class="fb">${esc(av.feedback)}</div>` : ''}</div>`; };
   // entregas protegidas não trazem dados legíveis: completa com o que ficou guardado neste aparelho
   const junta = e => { const loc = mine.find(m => m.id === e.id) || {}; return {...loc, ...e, nome: e.nome || loc.nome || 'Entrega protegida', protocolo: e.protocolo || loc.protocolo || '—', arquivos: e.arquivos || loc.arquivos || (e.enc ? [] : []), link: e.link ?? (loc.link ? 'link' : '')}; };
   const found = mine.map(m => Stu.d.entregas.find(e => e.id === m.id)).filter(Boolean).map(junta);
@@ -4396,13 +3738,6 @@ function paintMine() {
     let e = Stu.d.entregas.find(x => x.protocolo === v || x.ph === h); if (e) e = {...junta(e), protocolo: v};
     $('#qRes').innerHTML = e ? card(e) : `<div class="callout danger small" style="margin-bottom:12px">${ic('alert')}<div>Protocolo não encontrado nesta atividade.</div></div>`; };
   $('#qBtn').onclick = q; $('#qProto').onkeydown = e => { if (e.key === 'Enter') q(); };
-  $$('[data-stdel]', box).forEach(b => b.onclick = () => stuExcluir(b.dataset.stdel));
-  // arquivos guardados neste aparelho
-  $$('[data-stloc]', box).forEach(async el => {
-    const eid = el.dataset.stloc, recs = (await ldbAll()).filter(r => r.dono === 'aluno' && r.gid === Stu.d.id && r.eid === eid).sort((a, b) => a.i - b.i);
-    el.innerHTML = recs.map(r => `<button class="btn sm" data-stdl="${esc(r.k)}" title="Cópia guardada neste aparelho">${ic('download')} ${esc(r.nome)}</button>`).join('');
-    $$('[data-stdl]', el).forEach(b => b.onclick = async () => { const r = await ldbGet(b.dataset.stdl); if (r) downloadBlob(new Blob(r.partes, {type:r.tipo || 'application/octet-stream'}), r.nome); });
-  });
 }
 
 /* =========================================================
@@ -4419,7 +3754,6 @@ function route() {
   S.mode = 'prof'; document.title = APP;
   if (parts[0] === 'convite' && parts[1]) return startConvite(parts[1], parts[2]);
   // link/QR de acesso: preenche usuário e senha temporária e tira a senha da barra de endereço
-  if (parts[0] === 'recuperar') return viewRecuperar();
   if (parts[0] === 'acesso' && parts[1]) {
     let d = null; try { d = decodeLink(parts[1]); } catch {}
     history.replaceState(null, '', location.pathname + location.search + '#/');
@@ -4465,7 +3799,7 @@ if (S.sess) {
   startPolling();
   $('#app').innerHTML = `<div style="height:100vh;display:grid;place-items:center">${ic('loader', 'spin')}</div>`;
   if (/^#\/(entregar|e)\//.test(location.hash)) route();
-  else watchConfig().catch(() => {}).then(() => S.sess && loadPerfil()).then(() => ensureLinkKeys()).then(() => ensureInstituicoes()).then(() => ensureChaveSistema()).catch(() => {}).then(() => ensureIndicacao()).catch(() => {}).then(() => ensureChaveDados()).catch(() => {}).then(() => autoUpdatePublished()).catch(() => {}).finally(() => { if (S.sess) route(); });
+  else watchConfig().catch(() => {}).then(() => S.sess && loadPerfil()).then(() => ensureLinkKeys()).then(() => ensureInstituicoes()).then(() => ensureChaveSistema()).catch(() => {}).then(() => ensureIndicacao()).catch(() => {}).then(() => autoUpdatePublished()).catch(() => {}).finally(() => { if (S.sess) route(); });
 } else route();
 </script>
 </body>
