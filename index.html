@@ -548,6 +548,19 @@ select.input{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xml
 .bars{display:flex;flex-direction:column;gap:10px}
 .bar-row{display:grid;grid-template-columns:minmax(110px,1fr) 4fr auto;gap:12px;align-items:center;font-size:13px}
 .bar-row .meter{height:10px}
+/* ---------- Assinaturas ---------- */
+.plan-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin:4px 0 14px}
+.plan-card{border:1px solid var(--border);border-radius:14px;padding:14px 16px;background:var(--surface-2);display:flex;flex-direction:column;gap:2px}
+.plan-card.off{opacity:.55}
+.plan-card b{font-size:15px}
+.plan-price{font-size:24px;font-weight:800;letter-spacing:-.02em;color:var(--primary);margin-top:4px}
+.plan-price small{font-size:13px;font-weight:600;color:var(--muted)}
+.lock-hero{text-align:center;padding:34px 24px;margin-bottom:18px}
+.lock-hero .lk{width:76px;height:76px;border-radius:24px;background:var(--danger-50);color:var(--danger);display:grid;place-items:center;margin:0 auto 16px}
+.lock-hero .lk .ic{width:36px;height:36px}
+.lock-hero h2{font-size:23px;letter-spacing:-.02em;margin-bottom:6px}
+.lock-hero p{color:var(--text-2);max-width:520px;margin:0 auto}
+@media (min-width:861px){.as-grid{grid-template-columns:minmax(200px,2.2fr) 1.1fr .9fr .8fr 1.3fr 210px}}
 </style>
 </head>
 <body>
@@ -568,7 +581,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
    ========================================================= */
 const APP_SOURCE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 const APP = 'EntregaAcadêmica';
-const APP_VERSION = '6.0';           // versão deste arquivo
+const APP_VERSION = '6.1';           // versão deste arquivo
 const SHORT_LINK_MIN = '5.1';        // versão publicada mínima que entende links curtos (#/e/…)
 const verNum = v => String(v || '0').split('.').map(Number).reduce((a, n, i) => a + n / Math.pow(1000, i), 0);
 const TAG = '[EA]';
@@ -975,25 +988,26 @@ function setLive(ok) {
 
 function ensureShell() {
   if ($('#shell')) return;
-  const c = S.cfg;
+  const c = S.cfg, G = isGestor();
   $('#app').innerHTML = `
   <div id="shell" class="shell">
     <aside class="sidebar">
       <div class="brand">${LOGO}<div><b>${APP}</b><small>${esc(isAdmin() && multiInst() ? 'Gestão de ' + Object.keys(instMap()).length + ' instituições' : instsOf(S.conf?.usuarios?.[S.sess.user]).map(instNome).join(' · ') || 'Trabalhos em tempo real')}</small></div></div>
-      <a class="btn primary block side-new" href="#/nova">${ic('plus')} Nova atividade</a>
+      ${G ? `<button class="btn primary block side-new" onclick="conviteInstDialog()">${ic('plus')} Cadastrar professor</button>` : `<a class="btn primary block side-new" href="#/nova">${ic('plus')} Nova atividade</a>`}
       <nav class="side-nav">
+        ${G ? `<a data-nav="instituicao" href="#/instituicao">${ic('cap')}<span>Minha instituição</span></a>` : `
         <a data-nav="painel" href="#/painel">${ic('home')}<span>Painel</span></a>
         <a data-nav="atividades" href="#/atividades">${ic('folder')}<span>Atividades</span><em class="nav-badge" hidden></em></a>
-        <a data-nav="boletim" href="#/boletim">${ic('sheet')}<span>Boletim</span></a>
+        <a data-nav="boletim" href="#/boletim">${ic('sheet')}<span>Boletim</span></a>`}
         ${isAdmin() ? `<a data-nav="admin" href="#/admin">${ic('shield')}<span>Administração</span></a>` : ''}
         <a data-nav="config" href="#/config">${ic('sliders')}<span>Configurações</span></a>
-        ${planoConf().ativo ? `<button class="side-link side-ind" onclick="indicarDialog()">${ic('gift')}<span>Indicar a um colega</span></button>` : ''}
+        ${planoConf().ativo && !G ? `<button class="side-link side-ind" onclick="indicarDialog()">${ic('gift')}<span>Indicar a um colega</span></button>` : ''}
         <button class="side-link" onclick="showHelp()">${ic('help')}<span>Como funciona</span></button>
         <button class="side-link" onclick="avisoPrivacidade()">${ic('lock')}<span>Privacidade e LGPD</span></button>
       </nav>
       <div class="side-foot">
         <button class="side-link install-btn" ${deferredPrompt ? '' : 'hidden'} onclick="installApp()">${ic('phone')}<span>Instalar aplicativo</span></button>
-        <div class="me">${avatar(nomeExibicao())}<div style="min-width:0"><b>${esc(nomeExibicao())}</b><small>${isAdmin() ? 'Administrador' : 'Professor(a)'}</small></div><button class="side-out" title="Sair" onclick="confirmDlg('Sair da sua conta neste dispositivo?',{ok:'Sair'}).then(o=>o&&logout())">${ic('logout')}</button></div>
+        <div class="me">${avatar(nomeExibicao())}<div style="min-width:0"><b>${esc(nomeExibicao())}</b><small>${isAdmin() ? 'Administrador' : G ? 'Gestor da instituição' : 'Professor(a)'}</small></div><button class="side-out" title="Sair" onclick="confirmDlg('Sair da sua conta neste dispositivo?',{ok:'Sair'}).then(o=>o&&logout())">${ic('logout')}</button></div>
       </div>
     </aside>
     <div class="main">
@@ -1007,13 +1021,17 @@ function ensureShell() {
       </header>
       <main class="content" id="view"></main>
     </div>
-    <nav class="tabbar">
+    ${G ? `<nav class="tabbar" style="grid-template-columns:repeat(3,1fr)">
+      <a data-nav="instituicao" href="#/instituicao">${ic('cap')}<span>Instituição</span></a>
+      <button class="tab-fab" onclick="conviteInstDialog()" aria-label="Cadastrar professor">${ic('plus')}</button>
+      <a data-nav="config" href="#/config">${ic('sliders')}<span>Ajustes</span></a>
+    </nav>` : `<nav class="tabbar">
       <a data-nav="painel" href="#/painel">${ic('home')}<span>Painel</span></a>
       <a data-nav="atividades" href="#/atividades">${ic('folder')}<span>Atividades</span><em class="nav-badge" hidden></em></a>
       <a class="tab-fab" href="#/nova" aria-label="Nova atividade">${ic('plus')}</a>
       <a data-nav="config" href="#/config">${ic('sliders')}<span>Ajustes</span></a>
       ${isAdmin() ? `<a data-nav="admin" href="#/admin">${ic('shield')}<span>Admin</span></a>` : `<button onclick="showHelp()">${ic('help')}<span>Ajuda</span></button>`}
-    </nav>
+    </nav>`}
   </div>`;
   $('#refreshBtn').onclick = () => manualRefresh();
   $('#backBtn').onclick = () => { if (history.length > 1) history.back(); else go('atividades'); };
@@ -1026,7 +1044,7 @@ function setPage({nav, title, sub = '', back = false}) {
   $('#backBtn').hidden = !back;
   document.querySelector('.content').scrollTop = 0;
 }
-function viewHTML(html, cls = 'wrap') { const v = $('#view'); v.innerHTML = `<div class="${cls} view-enter">${html}</div>`; return v; }
+function viewHTML(html, cls = 'wrap', semFaixa = false) { const v = $('#view'); const fx = !semFaixa && acessoBloqueado() ? bannerBloqueio() : ''; v.innerHTML = `<div class="${cls} view-enter">${fx}${html}</div>`; return v; }
 async function manualRefresh() {
   const b = $('#refreshBtn'); b.querySelector('svg').classList.add('spin');
   try {
@@ -1229,6 +1247,9 @@ function applySession(sess) {
   S.cfg = {token:c.token, login:c.login, name:sess.nome, user:sess.user, papel:sess.papel, conta:sess.conta};
 }
 const isAdmin = () => S.sess?.papel === 'admin';
+// gestor de instituição: cadastra os professores da própria instituição e envia os links (não vê atividades)
+const isGestor = () => S.sess?.papel === 'gestor';
+const gestorInsts = () => isGestor() ? instsOf(S.conf?.usuarios?.[S.sess.user]) : [];
 const tokOf = cid => S.sess?.contas[cid]?.token || S.cfg.token;
 const itemOf = id => S.list.find(x => x.id === id);
 const tokG = id => tokOf(itemOf(id)?.conta || S.cfg.conta);
@@ -1275,8 +1296,8 @@ async function ensureInstituicoes() {
 // cria a chave do sistema (primeira vez) e a entrega cifrada a todos os usuários que ainda não a têm
 /* ---------- indicação entre professores e plano ---------- */
 // valores do plano (o administrador ajusta em Administração → Sistema)
-const planoConf = (c = S.conf) => ({testeDias: +(c?.plano?.testeDias) || 30, preco: c?.plano?.preco != null ? +c.plano.preco : 30, ativo: c?.indicacao?.ativo !== false, auto: c?.indicacao?.auto !== false});
-const precoTxt = v => 'R$ ' + Number(v).toFixed(2).replace('.', ',').replace(',00', '');
+const planoConf = (c = S.conf) => ({testeDias: +(c?.plano?.testeDias) || 30, preco: planosMap(c).mensal ? +planosMap(c).mensal.preco : c?.plano?.preco != null ? +c.plano.preco : 30, ativo: c?.indicacao?.ativo !== false, auto: c?.indicacao?.auto !== false});
+const precoTxt = v => 'R$ ' + Number(v || 0).toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2}).replace(/,00$/, '');
 const convIndicacao = (c = S.conf) => Object.entries(c?.convites || {}).find(([, v]) => v.tipo === 'indicacao' && conviteValido(v));
 // cria (uma vez) o convite permanente usado pelos links de indicação dos professores
 async function ensureIndicacao() {
@@ -1409,7 +1430,14 @@ async function watchConfig() {
   // proteção das entregas ativada (ou chave reenviada) depois do login: a chave só é liberada com a senha
   if (conf.sisPub && u.chaveSis && !S.sess.sis && !S.sess.sisFalhou) return logout('A proteção dos dados dos alunos foi ativada. Entre novamente para continuar vendo as entregas.');
   checkStale();
-  if (u.nome !== S.sess.nome) { S.sess.nome = u.nome; sessStore.set(S.sess); applySession(S.sess); $('#shell')?.remove(); route(); }
+  if (u.nome !== S.sess.nome) { S.sess.nome = u.nome; sessStore.set(S.sess); applySession(S.sess); $('#shell')?.remove(); route(); return; }
+  // assinatura vencida, estendida ou suspensa pelo administrador / pela instituição
+  if (!isAdmin() && !isGestor()) {
+    const bl = acessoBloqueado();
+    if (S.bloq != null && bl !== S.bloq) { S.bloq = bl; toast(bl ? 'Seu acesso foi suspenso. Veja no painel como renovar.' : 'Seu acesso foi liberado. Bom trabalho!', bl ? 'error' : 'success', 7000); route(); return; }
+    S.bloq = bl;
+  }
+  if (isGestor() && !$('#modal-root').children.length) paintInstituicao();
 }
 async function doLogin(user, pw, keep) {
   user = norm(user);
@@ -1429,7 +1457,7 @@ async function doLogin(user, pw, keep) {
   const sess = {user, nome:u.nome, papel:u.papel, conta:u.conta, contas, keep, trocar, desde:Date.now(), sis, sisFalhou, pagesTok, dk, dkPub, dkFalhou, lpk: b64e(k.raw)};
   clearLocalData(); sessStore.set(sess); S.conf = conf; store.set('conf', conf); applySession(sess);
   S.mustChange = trocar ? k.raw : null;
-  S.perfil = null; S.perfilEtag = null; loadPerfil().catch(() => {}); if (copiaLocalAtiva()) pedeArmazenamentoPersistente(); ensureLinkKeys().catch(() => {}).then(() => ensureInstituicoes()).catch(() => {}).then(() => ensureChaveSistema()).catch(() => {}).then(() => ensureIndicacao()).catch(() => {}).then(() => ensureChaveDados()).catch(() => {}).then(() => autoUpdatePublished());
+  S.perfil = null; S.perfilEtag = null; loadPerfil().catch(() => {}); if (copiaLocalAtiva()) pedeArmazenamentoPersistente(); ensureLinkKeys().catch(() => {}).then(() => ensureInstituicoes()).catch(() => {}).then(() => ensurePlanos()).catch(() => {}).then(() => ensureChaveSistema()).catch(() => {}).then(() => ensureIndicacao()).catch(() => {}).then(() => ensureChaveDados()).catch(() => {}).then(() => autoUpdatePublished());
   return sess;
 }
 async function setOwnPassword(raw, newPw) {
@@ -1443,7 +1471,7 @@ async function setOwnPassword(raw, newPw) {
 }
 async function newUserRecord(conf, {user, nome, email, papel, conta, inst}, pw, trocar = true) {
   const keys = await makeKeys(pw);
-  const cids = papel === 'admin' ? Object.keys(conf.contas) : [conta];
+  const cids = papel === 'admin' ? Object.keys(conf.contas) : papel === 'gestor' ? contasGestor(conf, conta, inst) : [conta];
   const cofres = {};
   for (const cid of cids) cofres[cid] = {versao:conf.contas[cid].versao, box: await seal(keys.pub, tokOf(cid))};
   const pg = (await gh('/gists', {method:'POST', token:tokOf(conta), body:{description:`[EA-perfil:${user}]`, public:false, files:{'perfil.json':{content:JSON.stringify({usuario:user, chave:null})}}}})).data;
@@ -1576,7 +1604,7 @@ const canSee = it => it.owner === S.sess.user || (!it.owner && isAdmin());
 // pedidos de cadastro feitos por professores convidados (Gists "[EA-pedido] usuario")
 const TAG_PED = '[EA-pedido]';
 function notaPedido(g, cid) {
-  if (!isAdmin() || !(g.description || '').startsWith(TAG_PED)) return false;
+  if (!(isAdmin() || isGestor()) || !(g.description || '').startsWith(TAG_PED)) return false;
   S.pedidos = S.pedidos || {}; S.pedidos[g.id] = {id:g.id, conta:cid, criado:g.created_at};
   return true;
 }
@@ -1611,7 +1639,7 @@ async function incSync(cid, st) {
   return got.map(g => listItem(g, cid)).filter(Boolean);
 }
 async function syncList(force) {
-  const cids = isAdmin() ? Object.keys(S.sess.contas) : [S.sess.conta];
+  const cids = isAdmin() || isGestor() ? Object.keys(S.sess.contas) : [S.sess.conta];
   const map = Object.fromEntries(S.list.map(i => [i.id, i])); const novas = [], erros = []; let changed = false;
   for (const cid of cids) {
     // uma conta com problema (token revogado, limite atingido) não pode impedir a leitura das demais
@@ -1766,7 +1794,7 @@ function startPolling() {
     }
     if (now - S.lastListPoll >= (hidden ? 30000 : 15000)) {
       S.lastListPoll = now;
-      syncList().then(ch => { if (ch && S.onListChange) S.onListChange(); if (isAdmin() && Object.keys(S.pedidos || {}).length) processaPedidos(); }).catch(onPollErr);
+      syncList().then(ch => { if (ch && S.onListChange) S.onListChange(); if ((isAdmin() || isGestor()) && Object.keys(S.pedidos || {}).length) processaPedidos(); }).catch(onPollErr);
     }
     if (now - S.lastConfPoll >= 60000) { S.lastConfPoll = now; watchConfig().catch(() => {}); }
     if (now - (S.lastPerfilPoll || 0) >= (hidden ? 120000 : 45000)) { S.lastPerfilPoll = now; loadPerfil().catch(() => {}); }
@@ -2084,6 +2112,7 @@ function viewInstall() {
       sessStore.set(sess); S.conf = conf; applySession(sess);
       busy(btn, true, 'Publicando o app…');
       const url = await publishApp();
+      await ensurePlanos().catch(() => {});
       await ensureIndicacao().catch(() => {});
       await ensureChaveDados().catch(() => {});
       store.del('cfg');
@@ -2235,11 +2264,13 @@ function avisoChave() {
   return '';
 }
 function avisoPlano() {
-  const u = S.conf?.usuarios?.[S.sess?.user], i = planoInfo(u); if (!i) return '';
-  const pc = planoConf(), preco = precoTxt(u.plano.preco ?? pc.preco);
-  if (i.tipo === 'teste' && i.dias >= 0) return `<div class="callout ${i.k}" style="margin-bottom:18px">${ic('gift')}<div><b>Período de teste grátis: ${i.dias === 0 ? 'termina hoje' : `faltam ${i.dias} dia${i.dias > 1 ? 's' : ''}`}</b> (até ${esc(fmtDia(u.plano.fimTeste))}). Para continuar depois, a assinatura é ${esc(preco)}/mês — fale com o administrador da plataforma.</div></div>`;
-  if (i.tipo === 'teste') return `<div class="callout danger" style="margin-bottom:18px">${ic('alert')}<div><b>Seu período de teste terminou em ${esc(fmtDia(u.plano.fimTeste))}.</b> Para continuar usando, assine por ${esc(preco)}/mês — fale com o administrador da plataforma.</div></div>`;
-  if (i.tipo === 'assinante' && i.dias != null && i.dias <= 5) return `<div class="callout ${i.k}" style="margin-bottom:18px">${ic('clock')}<div><b>${i.dias < 0 ? 'Sua mensalidade está vencida' : `Sua mensalidade vence ${i.dias === 0 ? 'hoje' : `em ${i.dias} dia${i.dias > 1 ? 's' : ''}`}`}</b> (${esc(fmtDia(u.plano.pagoAte))}). Valor: ${esc(preco)}/mês.</div></div>`;
+  const u = S.conf?.usuarios?.[S.sess?.user], i = acessoInfo(u);
+  if (!i || i.tipo === 'isento' || i.tipo === 'equipe' || !i.ok) return '';   // bloqueado: a faixa geral já avisa
+  const renovar = i.tipo === 'instituicao' ? 'fale com a coordenação da sua instituição' : '<a href="#/config">veja os planos e como renovar</a>';
+  if (i.venc) return `<div class="callout danger" style="margin-bottom:18px">${ic('alert')}<div><b>${i.tipo === 'teste' ? 'Seu período de teste terminou' : 'Seu acesso venceu'} em ${esc(fmtDia(i.ate))}.</b> ${cobrancaConf().bloquear ? `O acesso será bloqueado em ${esc(fmtDia(i.fimCarencia))} — ` : ''}${renovar}.</div></div>`;
+  if (i.tipo === 'teste') { const min = planosPara('professor').map(([, p]) => p.preco / p.meses).sort((a, b) => a - b)[0];
+    return `<div class="callout ${i.k === 'warn' ? 'warn' : 'info'}" style="margin-bottom:18px">${ic('gift')}<div><b>Período de teste grátis: ${i.dias === 0 ? 'termina hoje' : `faltam ${i.dias} dia${i.dias > 1 ? 's' : ''}`}</b> (até ${esc(fmtDia(i.ate))}).${min != null ? ` Planos a partir de ${esc(precoTxt(r2(min)))}/mês —` : ''} ${renovar}.</div></div>`; }
+  if (i.ate && i.dias <= 7) return `<div class="callout warn" style="margin-bottom:18px">${ic('clock')}<div><b>Seu acesso vence ${i.dias === 0 ? 'hoje' : `em ${i.dias} dia${i.dias > 1 ? 's' : ''}`}</b> (${esc(fmtDia(i.ate))}) — ${renovar}.</div></div>`;
   return '';
 }
 function paintPainel() {
@@ -2932,7 +2963,7 @@ function viewConfig() {
   const notif = 'Notification' in window ? Notification.permission : 'unsupported';
   viewHTML(`
     <section class="card form-card"><h3>${ic('users')} Meu perfil</h3><p>Seus dados são gerenciados pelo administrador do sistema.</p>
-      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">${avatar(nomeExibicao(), 'lg')}<div style="flex:1;min-width:180px"><b style="display:block;font-size:16px">${esc(nomeExibicao())}</b><span class="muted small">@${esc(S.sess.user)} · ${isAdmin() ? 'Administrador' : 'Professor(a)'}${u.email ? ' · ' + esc(u.email) : ''}</span></div>
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">${avatar(nomeExibicao(), 'lg')}<div style="flex:1;min-width:180px"><b style="display:block;font-size:16px">${esc(nomeExibicao())}</b><span class="muted small">@${esc(S.sess.user)} · ${isAdmin() ? 'Administrador' : isGestor() ? 'Gestor da instituição' : 'Professor(a)'}${u.email ? ' · ' + esc(u.email) : ''}</span></div>
       ${isAdmin() ? `<button class="btn" id="cNome">${ic('edit')} Editar nome</button>` : ''}<button class="btn" id="cPw">${ic('key')} Alterar senha</button><button class="btn danger-ghost" id="cOut">${ic('logout')} Sair</button></div>
     </section>
     <section class="card form-card"><h3>${ic('phone')} Cópias neste aparelho</h3>
@@ -2943,7 +2974,8 @@ function viewConfig() {
     <section class="card form-card"><h3>${ic('lock')} Proteção dos dados dos alunos <span class="badge ${S.sess.dk ? 'success' : 'warn'}">${S.sess.dk ? 'chave ativa' : S.sess.dkFalhou ? 'precisa recuperar' : 'pendente'}</span></h3>
       <p>As entregas, listas de turma e prorrogações das suas atividades são cifradas com uma <b>chave só sua</b>, liberada pela sua senha. Nem a administração da plataforma consegue lê-las (LGPD).${S.perfil?.dados?.backupEm ? ` Arquivo de recuperação baixado em ${esc(fmtDia(S.perfil.dados.backupEm))}.` : ''}</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" onclick="chaveDadosDialog()">${ic('key')} Gerenciar minha chave</button><button class="btn" onclick="avisoPrivacidade()">${ic('lock')} Aviso de Privacidade</button></div></section>
-    ${planoConf().ativo ? `<section class="card form-card"><h3>${ic('gift')} Indique a um colega</h3><p>Envie o sistema para outros professores com uma mensagem pronta sobre os recursos. Eles ganham ${planoConf().testeDias} dias grátis.${planoInfo(u) ? ` Seu plano: <b>${esc(planoInfo(u).t)}</b>.` : ''}</p><button class="btn primary" onclick="indicarDialog()">${ic('gift')} Indicar a um colega</button></section>` : ''}
+    ${!isAdmin() && !isGestor() ? minhaAssinaturaHTML(u) : ''}
+    ${planoConf().ativo && !isGestor() ? `<section class="card form-card"><h3>${ic('gift')} Indique a um colega</h3><p>Envie o sistema para outros professores com uma mensagem pronta sobre os recursos. Eles ganham ${planoConf().testeDias} dias grátis.${planoInfo(u) ? ` Seu plano: <b>${esc(planoInfo(u).t)}</b>.` : ''}</p><button class="btn primary" onclick="indicarDialog()">${ic('gift')} Indicar a um colega</button></section>` : ''}
     <section class="card form-card"><h3>${ic('bell')} Tempo real e alertas</h3><p>O sistema verifica novas entregas automaticamente a cada poucos segundos.</p>
       <label class="toggle"><div><b>Notificações do sistema</b><small>${notif === 'granted' ? 'Ativadas neste dispositivo.' : notif === 'denied' ? 'Bloqueadas no navegador — libere nas permissões do site.' : notif === 'unsupported' ? 'Não suportado neste navegador.' : 'Receba alertas mesmo com a janela em segundo plano.'}</small></div>${notif === 'default' ? `<button class="btn sm primary" id="cNotif" type="button">Ativar</button>` : `<span class="badge ${notif === 'granted' ? 'success' : 'muted'}">${notif === 'granted' ? 'Ativo' : 'Indisponível'}</span>`}</label>
       <label class="toggle"><div><b>Som ao receber entrega</b><small>Toque discreto a cada novo trabalho.</small></div><span class="switch"><input type="checkbox" id="cSom" ${store.get('som', true) ? 'checked' : ''}><span></span></span></label>
@@ -2987,8 +3019,569 @@ function changePasswordDlg() {
     }});
 }
 
+/* =========================================================
+   ASSINATURAS — planos, acesso dos professores e contratos de instituições
+   conf.planos = {id: {nome, periodo, meses, preco, publico, descricao, ativo}}
+   usuario.plano = {tipo:'teste'|'assinante'|'instituicao', fimTeste | pagoAte+planoId | inst+ate, suspenso}
+   usuario.planoHist = [{em, por, acao, ate, valor, nota}]
+   instituicao.assinatura = {planoId, valor, inicio, ate, maxProfs, status, hist}
+   conf.cobranca = {bloquear, carenciaDias, contato, instrucoes}
+   Sem servidor: o bloqueio é aplicado pelo próprio app (não cria nem edita atividades).
+   ========================================================= */
+const PERIODOS = {mensal:{t:'Mensal', meses:1}, semestral:{t:'Semestral', meses:6}, anual:{t:'Anual', meses:12}};
+const PUBLICOS = {ambos:'Professores e instituições', professor:'Só professores', instituicao:'Só instituições'};
+const r2 = v => Math.round((+v || 0) * 100) / 100;
+const cap1 = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+function planosPadrao(c) {
+  const m = c?.plano?.preco != null ? +c.plano.preco : 30, em = c?.criadoEm || new Date().toISOString();
+  return {
+    mensal:{nome:'Mensal', periodo:'mensal', meses:1, preco:m, publico:'ambos', ativo:true, descricao:'Renovação todo mês.', criadoEm:em},
+    semestral:{nome:'Semestral', periodo:'semestral', meses:6, preco:r2(m * 6 * .9), publico:'ambos', ativo:true, descricao:'6 meses com 10% de desconto.', criadoEm:em},
+    anual:{nome:'Anual', periodo:'anual', meses:12, preco:r2(m * 12 * .8), publico:'ambos', ativo:true, descricao:'12 meses com 20% de desconto. Indicado para instituições.', criadoEm:em}};
+}
+const planosMap = (c = S.conf) => c?.planos && Object.keys(c.planos).length ? c.planos : planosPadrao(c);
+const planoDe = (id, c = S.conf) => (id && planosMap(c)[id]) || null;
+const planosPara = (pub, c = S.conf) => Object.entries(planosMap(c)).filter(([, p]) => p.ativo !== false && (!pub || p.publico === 'ambos' || p.publico === pub)).sort((a, b) => a[1].meses - b[1].meses || a[1].preco - b[1].preco);
+const periodoTxt = p => !p ? '' : p.meses === 1 ? 'mês' : p.meses === 12 ? 'ano' : `${p.meses} meses`;
+const precoPlano = p => `${precoTxt(p.preco)}/${periodoTxt(p)}`;
+const planoOpts = (sel, pub) => planosPara(pub).map(([k, p]) => `<option value="${esc(k)}" ${sel === k ? 'selected' : ''}>${esc(p.nome)} — ${esc(precoPlano(p))}</option>`).join('');
+const cobrancaConf = (c = S.conf) => ({carenciaDias: Math.max(0, +(c?.cobranca?.carenciaDias ?? 3) || 0), bloquear: c?.cobranca?.bloquear !== false, instrucoes: c?.cobranca?.instrucoes || '', contato: c?.cobranca?.contato || ''});
+/* datas: o acesso vale até as 23:59 do último dia */
+function addMeses(d, n) { const x = new Date(d), dia = x.getDate(); x.setMonth(x.getMonth() + n); if (x.getDate() !== dia) x.setDate(0); return x; }
+const fimDia = d => { const x = new Date(d); x.setHours(23, 59, 0, 0); return x; };
+const diaInput = d => { if (!d) return ''; const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+const deDiaInput = v => v ? new Date(v + 'T23:59:00').toISOString() : null;
+const diasCal = d => { const a = new Date(d), b = new Date(); a.setHours(0, 0, 0, 0); b.setHours(0, 0, 0, 0); return Math.round((a - b) / DIA); };
+const minData = (...ds) => { const v = ds.filter(Boolean).map(d => new Date(d).getTime()); return v.length ? new Date(Math.min(...v)).toISOString() : null; };
+// extensão soma a partir do vencimento atual (se ainda vale) ou de hoje (se já venceu)
+const baseExt = ate => new Date(Math.max(Date.now(), ate ? new Date(ate).getTime() : 0));
+const estendeData = (ate, {dias = 0, meses = 0}) => fimDia(meses ? addMeses(baseExt(ate), meses) : new Date(baseExt(ate).getTime() + dias * DIA)).toISOString();
+
+/* ---------- contrato da instituição ---------- */
+function contratoInfo(k, c = S.conf) {
+  const a = instMap(c)[k]?.assinatura; if (!a) return null;
+  const dias = a.ate ? diasCal(a.ate) : null, susp = a.status === 'suspensa', venc = !!a.ate && new Date(a.ate) < Date.now(), ativo = !susp && !venc;
+  return {a, dias, ativo, susp, venc, plano: planoDe(a.planoId, c), max: +a.maxProfs || 0,
+    k: !ativo ? 'danger' : dias != null && dias <= 30 ? 'warn' : 'success',
+    t: susp ? 'Contrato suspenso' : venc ? 'Contrato vencido' : a.ate ? `Contrato até ${fmtDia(a.ate)}` : 'Contrato ativo'};
+}
+const profsDaInst = (k, c = S.conf) => Object.entries(c?.usuarios || {}).filter(([, u]) => u.plano?.tipo === 'instituicao' && u.plano.inst === k);
+const vagasUsadas = (k, c = S.conf) => profsDaInst(k, c).filter(([, u]) => u.ativo !== false && !u.plano.suspenso).length;
+const instsComContrato = (c = S.conf) => Object.keys(instMap(c)).filter(k => instMap(c)[k].assinatura);
+
+/* ---------- situação de acesso de um usuário ---------- */
+function acessoInfo(u, c = S.conf) {
+  if (!u) return null;
+  if (u.papel === 'admin' || u.papel === 'gestor') return {tipo:'equipe', ok:true, venc:false, ate:null, dias:null, k:'muted', t:u.papel === 'admin' ? 'Administração' : 'Gestor', rot:''};
+  const pl = u.plano, cc = cobrancaConf(c);
+  if (!pl) return {tipo:'isento', ok:true, venc:false, ate:null, dias:null, k:'muted', t:'Isento', rot:'Isento (sem cobrança)'};
+  let ate = null, rot = '', motivo = '', ci = null;
+  if (pl.tipo === 'teste') { ate = pl.fimTeste; rot = 'Período de teste'; }
+  else if (pl.tipo === 'assinante') { ate = pl.pagoAte || null; rot = 'Plano ' + (planoDe(pl.planoId, c)?.nome || 'assinante'); }
+  else if (pl.tipo === 'instituicao') {
+    ci = contratoInfo(pl.inst, c); rot = 'Pago pela instituição ' + (instMap(c)[pl.inst]?.nome || '');
+    ate = minData(pl.ate, ci?.a.ate);
+    if (!ci) motivo = 'A instituição que paga o seu acesso não tem contrato ativo.';
+    else if (ci.susp) motivo = 'O contrato da sua instituição está suspenso.';
+  }
+  if (pl.suspenso) motivo = 'Seu acesso foi suspenso ' + (pl.tipo === 'instituicao' ? 'pela sua instituição.' : 'pela administração.');
+  const venc = !!ate && new Date(ate) < Date.now(), dias = ate ? diasCal(ate) : null;
+  const fimCarencia = venc ? new Date(new Date(ate).getTime() + cc.carenciaDias * DIA).toISOString() : null;
+  const bloq = !!motivo || (venc && cc.bloquear && Date.now() > new Date(fimCarencia).getTime());
+  const base = {tipo:pl.tipo, ok:!bloq, venc, ate, dias, rot, motivo, fimCarencia, contrato:ci};
+  if (pl.suspenso) return {...base, k:'danger', t:'Suspenso'};
+  if (motivo) return {...base, k:'danger', t:'Sem contrato'};
+  const vencT = bloq ? 'Vencido' : cc.bloquear ? 'Em carência' : 'Vencido';
+  if (pl.tipo === 'teste') return {...base, k: venc ? 'danger' : dias <= 5 ? 'warn' : 'info', t: venc ? (bloq ? 'Teste encerrado' : 'Teste · carência') : `Teste · ${dias}d`};
+  const nome = pl.tipo === 'instituicao' ? 'Instituição' : planoDe(pl.planoId, c)?.nome || 'Assinante';
+  return {...base, k: venc ? 'danger' : dias != null && dias <= 7 ? 'warn' : 'success', t: venc ? vencT : dias != null && dias <= 7 ? `${nome} · ${dias === 0 ? 'vence hoje' : 'vence em ' + dias + 'd'}` : nome};
+}
+const acessoBloqueado = () => !!S.sess && !!S.conf && !isAdmin() && !isGestor() && acessoInfo(S.conf.usuarios?.[S.sess.user])?.ok === false;
+const motivoBloq = i => i?.motivo || (i?.tipo === 'teste' ? `Seu período de teste terminou em ${fmtDia(i.ate)}.` : i?.ate ? `Seu acesso venceu em ${fmtDia(i.ate)}.` : 'Seu acesso não está ativo.');
+function descPlano(pl, c = S.conf) {
+  if (!pl) return 'isento (sem cobrança)';
+  const ate = pl.tipo === 'teste' ? pl.fimTeste : pl.tipo === 'assinante' ? pl.pagoAte : pl.ate;
+  const t = pl.tipo === 'teste' ? 'período de teste' : pl.tipo === 'assinante' ? 'plano ' + (planoDe(pl.planoId, c)?.nome || 'assinante') : 'pago pela instituição ' + (instMap(c)[pl.inst]?.nome || '');
+  return t + (ate ? ' até ' + fmtDia(ate) : pl.tipo === 'instituicao' ? ' (até o fim do contrato)' : ' (sem vencimento)') + (pl.suspenso ? ' — suspenso' : '');
+}
+function histAcesso(x, acao, extra = {}) {
+  x.planoHist = [...(Array.isArray(x.planoHist) ? x.planoHist : []), {em:new Date().toISOString(), por:S.sess?.user || '?', acao:String(acao).slice(0, 160), ...extra}].slice(-40);
+}
+const histHTML = (u, n = 12) => { const h = [...(u.planoHist || [])].reverse().slice(0, n); return h.length ? `<div class="section-title">Histórico de acesso e pagamentos</div>${h.map(x => `<div class="file-row"><div class="t"><b style="font-weight:600">${esc(x.acao)}</b><small>${esc(profName(x.por))} · ${esc(fmtDT(x.em))}${x.nota ? ' · ' + esc(x.nota) : ''}</small></div>${x.valor ? `<span class="badge success">${esc(precoTxt(x.valor))}</span>` : ''}</div>`).join('')}` : ''; };
+// plano escolhido no cadastro feito pelo administrador
+function planoInicial(ac, c, insts) {
+  const agora = new Date().toISOString();
+  if (!ac) return undefined;
+  if (ac === 'teste') return {tipo:'teste', inicio:agora, fimTeste:fimDia(Date.now() + planoConf(c).testeDias * DIA).toISOString()};
+  if (ac.startsWith('p:')) { const id = ac.slice(2), p = planoDe(id, c); if (!p) throw new Error('Plano não encontrado.'); return {tipo:'assinante', planoId:id, preco:p.preco, inicio:agora, pagoAte:fimDia(addMeses(new Date(), p.meses)).toISOString()}; }
+  if (ac === 'inst') { const k = insts.find(x => contratoInfo(x, c)?.ativo); if (!k) throw new Error('Nenhuma das instituições marcadas tem contrato ativo.'); return {tipo:'instituicao', inst:k, inicio:agora}; }
+  return undefined;
+}
+// gestor: conta própria + conta principal (onde fica a configuração) + conta padrão das instituições dele
+function contasGestor(conf, conta, inst) {
+  const ks = (Array.isArray(inst) ? inst : [inst]).filter(Boolean);
+  return [...new Set([conta, BOOT?.owner, ...ks.map(k => instMap(conf)[k]?.conta)])].filter(x => x && conf.contas[x]);
+}
+// conta onde o professor convidado pela instituição será criado (precisa ser uma conta desta sessão)
+function contaConvite(k, c = S.conf) {
+  if (isAdmin()) return contaPadrao([k]);
+  const x = instMap(c)[k]?.conta;
+  if (x && c.contas[x] && S.sess.contas[x]) return x;
+  return c.contas[BOOT.owner] && S.sess.contas[BOOT.owner] ? BOOT.owner : S.sess.conta;
+}
+async function ensurePlanos() {
+  if (!isAdmin() || !S.conf || (S.conf.planos && Object.keys(S.conf.planos).length)) return;
+  await saveConfig(c => { if (c.planos && Object.keys(c.planos).length) return; c.planos = planosPadrao(c); registrar(c, 'Criou os planos Mensal, Semestral e Anual'); });
+}
+const reAdmin = () => { const h = location.hash; if (h.startsWith('#/admin/professores')) admProfs(); else if (h.startsWith('#/admin/planos')) admPlanos(); else if (h.startsWith('#/admin/instituicoes')) admInsts(); };
+
+/* ---------- o que o professor vê ---------- */
+function contatoHref(txt) {
+  const ct = cobrancaConf().contato.trim(); if (!ct) return null;
+  if (ct.includes('@')) return `mailto:${encodeURIComponent(ct)}?subject=${encodeURIComponent('Assinatura — ' + APP)}&body=${encodeURIComponent(txt)}`;
+  let d = ct.replace(/\D/g, ''); if (d.length < 10) return null; if (d.length <= 11) d = '55' + d;
+  return `https://wa.me/${d}?text=${encodeURIComponent(txt)}`;
+}
+const instrucoesHTML = () => { const t = cobrancaConf().instrucoes; return t ? `<div class="callout info">${ic('zap')}<div><b>Como pagar</b><br><span class="selectable" style="white-space:pre-wrap">${esc(t)}</span></div></div>` : ''; };
+function planosCardsHTML(pls) {
+  const u = S.conf?.usuarios?.[S.sess?.user];
+  return `<div class="plan-grid">${pls.map(([, p]) => {
+    const href = contatoHref(`Olá! Sou ${u?.nome || ''} (@${S.sess?.user || ''}) e quero assinar o plano ${p.nome} (${precoPlano(p)}) da plataforma ${APP}.`);
+    return `<div class="plan-card"><b>${esc(p.nome)}</b><div class="plan-price">${esc(precoTxt(p.preco))}<small>/${esc(periodoTxt(p))}</small></div>
+      <small class="muted">${p.meses > 1 ? `equivale a ${esc(precoTxt(r2(p.preco / p.meses)))}/mês` : 'renovação mensal'}</small>
+      ${p.descricao ? `<p class="small muted" style="margin-top:6px">${esc(p.descricao)}</p>` : ''}
+      ${href ? `<a class="btn sm primary" style="margin-top:12px;align-self:flex-start" target="_blank" rel="noopener" href="${esc(href)}">${ic(href.startsWith('mailto') ? 'mail' : 'chat')} Quero este plano</a>` : ''}</div>`; }).join('')}</div>`;
+}
+function minhaAssinaturaHTML(u) {
+  const i = acessoInfo(u); if (!i || i.tipo === 'equipe') return '';
+  const inst = i.tipo === 'instituicao', pls = inst || i.tipo === 'isento' ? [] : planosPara('professor'), hist = [...(u.planoHist || [])].reverse();
+  return `<section class="card form-card"><h3>${ic('award')} Minha assinatura <span class="badge ${i.k}">${esc(i.t)}</span></h3>
+    <p>${i.tipo === 'isento' ? 'Seu acesso é isento de cobrança.' : inst ? `Seu acesso é pago pela instituição <b>${esc(instNome(u.plano.inst))}</b>. Para renovar ou alterar, fale com a coordenação.` : i.tipo === 'teste' ? 'Você está no período de teste grátis. Para continuar depois, escolha um plano.' : 'Renove antes do vencimento para não interromper o uso.'}</p>
+    ${i.tipo !== 'isento' ? `<div class="info-list" style="margin:0 0 14px"><div><span>Situação</span><b>${esc(i.rot)}</b></div><div><span>Acesso até</span><b>${i.ate ? esc(fmtDia(i.ate)) + (i.dias >= 0 ? ` (${i.dias === 0 ? 'hoje' : `faltam ${i.dias} dia${i.dias > 1 ? 's' : ''}`})` : ' (vencido)') : 'sem vencimento'}</b></div>${hist.length ? `<div><span>Última movimentação</span><b>${esc(hist[0].acao)} · ${esc(fmtDia(hist[0].em))}</b></div>` : ''}</div>` : ''}
+    ${pls.length ? planosCardsHTML(pls) + instrucoesHTML() : ''}</section>`;
+}
+function bannerBloqueio() {
+  const i = acessoInfo(S.conf?.usuarios?.[S.sess?.user]);
+  return `<div class="callout danger" style="margin-bottom:18px;align-items:center">${ic('lock')}<div style="flex:1"><b>Acesso suspenso — somente consulta.</b> ${esc(motivoBloq(i))} Você pode consultar, avaliar e baixar o que já recebeu, mas não pode criar nem editar atividades.</div><a class="btn sm primary" href="#/painel">Como renovar</a></div>`;
+}
+function viewBloqueado() {
+  setPage({nav:'painel', title:'Acesso suspenso', sub:'Renove para voltar a criar atividades'});
+  const u = S.conf?.usuarios?.[S.sess.user], i = acessoInfo(u), inst = i?.tipo === 'instituicao', pls = inst ? [] : planosPara('professor');
+  viewHTML(`<section class="card lock-hero"><div class="lk">${ic('lock')}</div><h2>Seu acesso está suspenso</h2>
+      <p>${esc(motivoBloq(i))} ${inst ? 'Fale com a coordenação da sua instituição para liberar o acesso.' : 'Escolha um plano e fale com a administração da plataforma para renovar.'}</p>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:18px"><a class="btn" href="#/atividades">${ic('folder')} Consultar minhas atividades</a><button class="btn ghost" onclick="logout()">${ic('logout')} Sair</button></div></section>
+    ${pls.length ? `<section class="card form-card"><h3>${ic('award')} Planos disponíveis</h3><p>Suas atividades e entregas continuam guardadas. Ao renovar, tudo volta a funcionar na hora, sem precisar sair.</p>${planosCardsHTML(pls)}${instrucoesHTML()}</section>` : ''}
+    <p class="small muted" style="text-align:center">Enquanto isso, você pode consultar, avaliar e baixar os trabalhos que já recebeu.</p>`, 'wrap narrow', true);
+}
+
+/* ---------- administrador: assinatura de um professor ---------- */
+function assinaturaDialog(user) {
+  const u = S.conf.usuarios[user]; if (!u) return;
+  const pl = u.plano || {}, t0 = u.plano ? pl.tipo : '', i = acessoInfo(u), ics = instsComContrato();
+  const ate0 = t0 === 'teste' ? pl.fimTeste : t0 === 'assinante' ? pl.pagoAte : t0 === 'instituicao' ? pl.ate : null;
+  const opt = (v, t, dis) => `<option value="${v}" ${t0 === v ? 'selected' : ''} ${dis ? 'disabled' : ''}>${t}</option>`;
+  const prazo = i.ate ? ` (${i.dias >= 0 ? (i.dias === 0 ? 'vence hoje' : `faltam ${i.dias} dia${i.dias > 1 ? 's' : ''}`) : `venceu há ${-i.dias} dia${i.dias < -1 ? 's' : ''}`})` : '';
+  modal({title:'Assinatura e acesso', size:'lg', body:`
+    <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px">${avatar(u.nome)}<div style="flex:1;min-width:0"><b style="display:block">${esc(u.nome)}</b><small class="muted">@${esc(user)}${instsNomes(u) ? ' · ' + esc(instsNomes(u)) : ''}</small></div><span class="badge ${i.k}">${esc(i.t)}</span></div>
+    <div class="info-list" style="margin:0 0 16px"><div><span>Situação atual</span><b>${esc(i.rot || 'Isento')}</b></div><div><span>Acesso até</span><b>${i.ate ? esc(fmtDia(i.ate) + prazo) : 'sem vencimento'}</b></div>${i.venc && i.ok && cobrancaConf().bloquear ? `<div><span>Carência</span><b>bloqueia em ${esc(fmtDia(i.fimCarencia))}</b></div>` : ''}${!i.ok ? `<div><span>Bloqueio</span><b style="color:var(--danger)">${esc(motivoBloq(i))}</b></div>` : ''}</div>
+    <div class="row"><div class="field"><label for="asTipo">Tipo de acesso</label><select class="input" id="asTipo">${opt('', 'Isento (sem cobrança)')}${opt('teste', 'Período de teste')}${opt('assinante', 'Assinante (plano pago)')}${opt('instituicao', 'Pago pela instituição' + (ics.length ? '' : ' — nenhuma com contrato'), !ics.length && t0 !== 'instituicao')}</select></div>
+      <div class="field" id="asPlanoF"><label for="asPlano">Plano</label><select class="input" id="asPlano">${planoOpts(pl.planoId || 'mensal', 'professor')}</select></div>
+      <div class="field" id="asInstF"><label for="asInst">Instituição pagante</label><select class="input" id="asInst">${ics.map(k => `<option value="${esc(k)}" ${pl.inst === k ? 'selected' : ''}>${esc(instNome(k))} — ${esc(contratoInfo(k).t)}</option>`).join('')}</select></div></div>
+    <div class="field" id="asAteF"><label for="asAte">Acesso liberado até</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input class="input" id="asAte" type="date" value="${esc(diaInput(ate0))}" style="max-width:200px"><div class="chips" id="asExt"></div></div>
+      <span class="hint" id="asAteH"></span></div>
+    <div class="row" id="asPagF"><div class="field"><label for="asValor">Valor recebido (R$) <span class="muted">(opcional)</span></label><input class="input" id="asValor" type="number" min="0" step="0.01" placeholder="0,00"></div>
+      <div class="field"><label for="asNota">Observação <span class="muted">(opcional)</span></label><input class="input" id="asNota" maxlength="120" placeholder="Ex.: PIX recebido em ${esc(fmtDia(new Date()))}"></div></div>
+    <label class="toggle" id="asSuspF"><div><b>Suspender acesso</b><small>Bloqueia o professor agora, sem mudar as datas. Desmarque para liberar.</small></div><span class="switch"><input type="checkbox" id="asSusp" ${pl.suspenso ? 'checked' : ''}><span></span></span></label>
+    ${histHTML(u)}`,
+    footer:`<button class="btn ghost" data-close>Cancelar</button><button class="btn primary" id="asOk">${ic('check')} Salvar</button>`,
+    onMount(m) {
+      const T = () => m.$('#asTipo').value, ateEl = m.$('#asAte'), valEl = m.$('#asValor');
+      const paint = () => {
+        const t = T(), p = planoDe(m.$('#asPlano').value), ci = t === 'instituicao' ? contratoInfo(m.$('#asInst').value) : null;
+        m.$('#asPlanoF').hidden = t !== 'assinante'; m.$('#asInstF').hidden = t !== 'instituicao';
+        m.$('#asAteF').hidden = !t; m.$('#asPagF').hidden = t !== 'assinante' && t !== 'teste'; m.$('#asSuspF').hidden = !t;
+        if (t === 'teste' && !ateEl.value) ateEl.value = diaInput(Date.now() + planoConf().testeDias * DIA);
+        const chips = t === 'teste' ? [['+7 dias', {dias:7}], ['+15 dias', {dias:15}], ['+30 dias', {dias:30}]]
+          : t === 'assinante' && p ? [[`+1 período (${p.nome})`, {meses:p.meses}, p.preco], ['+7 dias de cortesia', {dias:7}]]
+          : t === 'instituicao' ? [['Até o fim do contrato', null], ['+30 dias', {dias:30}], ['+6 meses', {meses:6}]] : [];
+        m.$('#asExt').innerHTML = chips.map((x, n) => `<button type="button" class="chip" data-n="${n}">${ic('plus')}${esc(x[0])}</button>`).join('');
+        $$('#asExt .chip', m.el).forEach(b => b.onclick = () => {
+          const x = chips[+b.dataset.n];
+          if (!x[1]) { ateEl.value = ''; return; }
+          ateEl.value = diaInput(estendeData(deDiaInput(ateEl.value), x[1]));
+          if (x[2]) valEl.value = r2((+valEl.value || 0) + x[2]);
+        });
+        m.$('#asAteH').textContent = t === 'assinante' ? 'Os botões somam a partir do vencimento atual (ou de hoje, se já venceu). Em branco = sem vencimento.'
+          : t === 'teste' ? 'Último dia do teste. Os botões somam dias a partir da data atual do campo.'
+          : t === 'instituicao' ? (ci ? `Vale no máximo até o fim do contrato (${fmtDia(ci.a.ate)}). Em branco = até o fim do contrato.` : '') : '';
+      };
+      ['#asTipo', '#asPlano', '#asInst'].forEach(s => m.$(s).onchange = paint); paint();
+      m.$('#asOk').onclick = async () => {
+        const t = T(), ate = deDiaInput(ateEl.value), susp = m.$('#asSusp').checked, valor = r2(valEl.value), nota = m.$('#asNota').value.trim(), pid = m.$('#asPlano').value, ik = m.$('#asInst').value;
+        if (t === 'teste' && !ate) return toast('Informe o último dia do teste', 'error');
+        if (t === 'assinante' && !planoDe(pid)) return toast('Cadastre um plano para professores em Planos e assinaturas', 'error', 5000);
+        if (t === 'instituicao' && !ik) return toast('Escolha a instituição pagante', 'error');
+        const b = m.$('#asOk'); busy(b, true, 'Salvando…');
+        try {
+          await saveConfig(c => {
+            const x = c.usuarios[user]; if (!x) throw new Error('Usuário não encontrado.');
+            const ant = x.plano, agora = new Date().toISOString(), ini = ant?.tipo === t ? ant.inicio || agora : agora;
+            if (!t) delete x.plano;
+            else if (t === 'teste') x.plano = {tipo:t, inicio:ini, fimTeste:ate};
+            else if (t === 'assinante') x.plano = {tipo:t, planoId:pid, preco:planoDe(pid, c)?.preco, inicio:ini, pagoAte:ate || undefined};
+            else x.plano = {tipo:t, inst:ik, inicio:ini, ate:ate || undefined};
+            if (x.plano && susp) x.plano.suspenso = true;
+            const mudou = JSON.stringify(ant || null) !== JSON.stringify(x.plano || null);
+            if (!mudou && !valor && !nota) return;
+            const desc = cap1(descPlano(x.plano, c)) + (ant?.suspenso && x.plano && !susp ? ' · acesso liberado' : '');
+            histAcesso(x, desc, {ate:ate || undefined, valor:valor || undefined, nota:nota || undefined});
+            registrar(c, `Acesso de @${user}: ${desc}${valor ? ' · ' + precoTxt(valor) : ''}`);
+          });
+          m.close(); toast('Assinatura atualizada', 'success'); reAdmin();
+        } catch (e) { busy(b, false); toast(e.status ? friendlyError(e) : e.message, 'error', 5000); }
+      };
+    }});
+}
+window.assinaturaDialog = assinaturaDialog;
+// renovação rápida: +1 período do plano (assinante) ou +7 dias (teste)
+async function extRapida(user) {
+  const u = S.conf.usuarios[user], pl = u?.plano; if (!pl || pl.tipo === 'instituicao') return assinaturaDialog(user);
+  const pid = pl.tipo === 'assinante' ? (planoDe(pl.planoId) ? pl.planoId : planosPara('professor')[0]?.[0]) : null, p = planoDe(pid);
+  if (pl.tipo === 'assinante' && !p) return assinaturaDialog(user);
+  const atual = pl.tipo === 'teste' ? pl.fimTeste : pl.pagoAte, nova = estendeData(atual, p ? {meses:p.meses} : {dias:7});
+  if (!await confirmDlg(p ? `Registrar a renovação de ${u.nome} no plano ${p.nome} (${precoPlano(p)}) e liberar o acesso até ${fmtDia(nova)}?` : `Dar mais 7 dias de teste para ${u.nome}, até ${fmtDia(nova)}?`, {ok:p ? 'Renovar' : 'Estender', title:'Estender acesso'})) return;
+  try {
+    await saveConfig(c => {
+      const x = c.usuarios[user]; if (!x?.plano) throw new Error('Plano não encontrado.');
+      if (x.plano.tipo === 'teste') x.plano.fimTeste = nova; else { x.plano.pagoAte = nova; x.plano.planoId = pid; x.plano.preco = p.preco; }
+      histAcesso(x, p ? `Renovação ${p.nome} até ${fmtDia(nova)}` : `Teste estendido até ${fmtDia(nova)}`, {ate:nova, valor:p?.preco});
+      registrar(c, `Acesso de @${user} estendido até ${fmtDia(nova)}${p ? ' · ' + precoTxt(p.preco) : ''}`);
+    });
+    toast(`Acesso de ${u.nome.split(' ')[0]} liberado até ${fmtDia(nova)}`, 'success'); reAdmin();
+  } catch (e) { toast(e.status ? friendlyError(e) : e.message, 'error'); }
+}
+
+/* ---------- administrador: aba Planos e assinaturas ---------- */
+function admPlanos() {
+  const c = S.conf, cc = cobrancaConf(c), pls = Object.entries(planosMap(c)).sort((a, b) => a[1].meses - b[1].meses || a[1].nome.localeCompare(b[1].nome));
+  const profs = Object.entries(c.usuarios).filter(([, u]) => u.papel !== 'admin' && u.papel !== 'gestor').map(([k, u]) => ({k, u, i:acessoInfo(u)}));
+  const FILT = [['todos', 'Todos', () => true], ['vencendo', 'Vencem em 7 dias', x => !!x.i.ate && !x.i.venc && x.i.dias <= 7], ['vencidos', 'Vencidos ou bloqueados', x => x.i.venc || !x.i.ok],
+    ['teste', 'Em teste', x => x.i.tipo === 'teste'], ['assinante', 'Assinantes', x => x.i.tipo === 'assinante'], ['instituicao', 'Pela instituição', x => x.i.tipo === 'instituicao'], ['isento', 'Isentos', x => x.i.tipo === 'isento']];
+  if (!FILT.some(f => f[0] === S.asFiltro)) S.asFiltro = 'todos';
+  const q = norm(S.asQ || ''), fn = FILT.find(f => f[0] === S.asFiltro)[2], tAte = x => x.i.ate ? new Date(x.i.ate).getTime() : 9e15, conta = f => profs.filter(f).length;
+  const lista = profs.filter(fn).filter(x => !q || norm(x.k + ' ' + x.u.nome + ' ' + (x.u.email || '')).includes(q)).sort((a, b) => tAte(a) - tAte(b) || a.u.nome.localeCompare(b.u.nome));
+  const emDia = x => x.i.tipo === 'assinante' && x.i.ok && !x.i.venc;
+  const contratos = Object.keys(instMap()).map(k => ({k, ci:contratoInfo(k)})).sort((a, b) => (b.ci ? 1 : 0) - (a.ci ? 1 : 0) || instNome(a.k).localeCompare(instNome(b.k)));
+  const receita = profs.filter(emDia).reduce((s, x) => { const p = planoDe(x.u.plano.planoId); return s + (+(x.u.plano.preco ?? p?.preco) || 0) / (p?.meses || 1); }, 0)
+    + contratos.filter(x => x.ci?.ativo).reduce((s, x) => s + (+x.ci.a.valor || 0) / (x.ci.plano?.meses || 12), 0);
+  const usoPlano = id => Object.values(c.usuarios).filter(u => u.plano?.tipo === 'assinante' && u.plano.planoId === id).length + Object.values(instMap()).filter(i => i.assinatura?.planoId === id).length;
+  admBody(`
+    <div class="stats">
+      <div class="card stat s4"><div class="s-ic">${ic('award')}</div><div><b>${conta(emDia)}</b><span>Assinantes em dia</span></div></div>
+      <div class="card stat s1"><div class="s-ic">${ic('gift')}</div><div><b>${conta(x => x.i.tipo === 'teste' && !x.i.venc)}</b><span>Em teste</span></div></div>
+      <div class="card stat s3"><div class="s-ic">${ic('clock')}</div><div><b>${conta(FILT[1][2])}</b><span>Vencem em 7 dias</span></div></div>
+      <div class="card stat"><div class="s-ic" style="background:var(--danger-50);color:var(--danger)">${ic('lock')}</div><div><b>${conta(FILT[2][2])}</b><span>Vencidos ou bloqueados</span></div></div>
+    </div>
+    <div class="callout info" style="margin-bottom:18px">${ic('zap')}<div>Receita recorrente estimada: <b>${esc(precoTxt(r2(receita)))}/mês</b> (assinaturas em dia + contratos ativos, proporcional ao período). O sistema não faz cobrança automática: registre cada pagamento ao estender o acesso.</div></div>
+    <section class="card" style="margin-bottom:18px"><div class="card-head"><h3>${ic('award')} Planos <span class="count">${pls.length}</span></h3><button class="btn sm primary" id="plNovo">${ic('plus')} Novo plano</button></div>
+      <div class="card-pad"><div class="plan-grid" style="margin:0">${pls.map(([k, p]) => `<div class="plan-card ${p.ativo === false ? 'off' : ''}">
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(p.nome)}</b><span class="badge ${p.ativo === false ? 'muted' : 'info'}">${p.ativo === false ? 'Inativo' : esc(PERIODOS[p.periodo]?.t || p.meses + ' meses')}</span></div>
+        <div class="plan-price">${esc(precoTxt(p.preco))}<small>/${esc(periodoTxt(p))}</small></div>
+        <small class="muted">${p.meses > 1 ? `≈ ${esc(precoTxt(r2(p.preco / p.meses)))}/mês · ` : ''}${esc(PUBLICOS[p.publico] || PUBLICOS.ambos)}</small>
+        ${p.descricao ? `<p class="small muted" style="margin-top:6px">${esc(p.descricao)}</p>` : ''}
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:10px;gap:8px"><small class="muted">${usoPlano(k)} em uso</small><button class="btn sm" data-pled="${esc(k)}">${ic('edit')} Editar</button></div></div>`).join('')}</div>
+      ${c.planos ? '' : `<p class="hint" style="margin-top:10px">Planos sugeridos a partir da mensalidade atual. Ajuste os preços e salve.</p>`}</div></section>
+    <section class="card" style="margin-bottom:18px"><div class="card-head"><h3>${ic('users')} Assinaturas dos professores <span class="count">${lista.length}</span></h3>
+        <div class="search" style="max-width:280px;min-width:180px">${ic('search')}<input class="input" id="asQ" style="height:38px" placeholder="Buscar professor…" value="${esc(S.asQ || '')}"></div></div>
+      <div style="padding:12px 20px;border-bottom:1px solid var(--border)"><div class="chips">${FILT.map(([k, t, f]) => `<button class="chip ${S.asFiltro === k ? 'on' : ''}" data-asf="${k}">${esc(t)} <span class="count">${conta(f)}</span></button>`).join('')}</div></div>
+      <div class="u-head as-grid"><div>Professor</div><div>Plano</div><div>Acesso até</div><div>Prazo</div><div>Situação</div><div></div></div>
+      ${lista.map(({k, u, i}) => `<div class="u-row as-grid ${!i.ok ? 'off' : ''}">
+        <div class="who">${avatar(u.nome)}<div style="min-width:0"><b>${esc(u.nome)}</b><small>@${esc(k)}${multiInst() ? ' · ' + esc(instsNomes(u)) : ''}</small></div></div>
+        <div class="u-hide small">${esc(i.rot || 'Isento')}</div>
+        <div class="u-hide small">${i.ate ? esc(fmtDia(i.ate)) : '—'}</div>
+        <div class="u-hide small">${i.ate ? (i.dias >= 0 ? `${i.dias} dia${i.dias === 1 ? '' : 's'}` : `<span style="color:var(--danger)">há ${-i.dias} dia${i.dias === -1 ? '' : 's'}</span>`) : '—'}</div>
+        <div><span class="badge ${i.k}">${esc(i.t)}</span></div>
+        <div class="u-actions">${i.tipo === 'teste' || i.tipo === 'assinante' ? `<button class="btn sm" data-asx="${esc(k)}" title="${i.tipo === 'teste' ? 'Mais 7 dias de teste' : 'Renovar por mais um período do plano'}">${ic('plus')}${i.tipo === 'teste' ? '7 dias' : 'Renovar'}</button>` : ''}<button class="btn sm ghost" data-asg="${esc(k)}">${ic('calendar')} Gerenciar</button></div></div>`).join('') || '<div class="empty" style="padding:28px"><p>Nenhum professor neste filtro.</p></div>'}
+    </section>
+    <section class="card" style="margin-bottom:18px"><div class="card-head"><h3>${ic('cap')} Contratos de instituições</h3><a class="btn sm ghost" href="#/admin/instituicoes">Instituições ${ic('chevron')}</a></div>
+      ${contratos.map(({k, ci}) => `<div class="feed-item" data-ict="${esc(k)}">${avatar(instNome(k))}<div class="t"><b>${esc(instNome(k))}</b><small>${ci ? `${esc(ci.plano?.nome || 'Plano')}${ci.a.valor ? ' · ' + esc(precoTxt(ci.a.valor)) : ''} · ${vagasUsadas(k)}${ci.max ? ' de ' + ci.max : ''} professor(es) pelo contrato` : 'Sem contrato — os professores pagam individualmente'}</small></div>${ci ? `<span class="badge ${ci.k}">${esc(ci.t)}</span>` : '<span class="btn sm">Criar contrato</span>'}</div>`).join('')}
+    </section>
+    <section class="card form-card"><h3>${ic('shield')} Regras de cobrança</h3><p>O que acontece quando o acesso de um professor vence.</p>
+      <label class="toggle"><div><b>Bloquear após o vencimento</b><small>Bloqueado, o professor não cria nem edita atividades; consultar, avaliar e baixar o que já recebeu continua liberado.</small></div><span class="switch"><input type="checkbox" id="cbBloq" ${cc.bloquear ? 'checked' : ''}><span></span></span></label>
+      <div class="row" style="margin-top:12px"><div class="field"><label for="cbCar">Carência após o vencimento</label><select class="input" id="cbCar">${[0, 1, 3, 5, 7, 10, 15].map(d => `<option value="${d}" ${cc.carenciaDias === d ? 'selected' : ''}>${d ? d + ' dia' + (d > 1 ? 's' : '') : 'Sem carência'}</option>`).join('')}</select></div>
+      <div class="field"><label for="cbCont">Contato para assinar (WhatsApp ou e-mail)</label><input class="input" id="cbCont" maxlength="120" value="${esc(cc.contato)}" placeholder="(82) 99999-9999 ou financeiro@…"><span class="hint">Vira o botão “Quero este plano” para o professor.</span></div></div>
+      <div class="field"><label for="cbInst">Instruções de pagamento</label><textarea class="input" id="cbInst" rows="3" maxlength="600" placeholder="Ex.: PIX (CNPJ) 00.000.000/0001-00 — envie o comprovante pelo WhatsApp.">${esc(cc.instrucoes)}</textarea><span class="hint">Aparece para o professor em Configurações e na tela de acesso suspenso.</span></div>
+      <button class="btn" id="cbSalvar">${ic('check')} Salvar regras</button></section>`);
+  $('#plNovo').onclick = () => planoDialog();
+  $$('[data-pled]').forEach(b => b.onclick = () => planoDialog(b.dataset.pled));
+  $$('[data-asf]').forEach(b => b.onclick = () => { S.asFiltro = b.dataset.asf; admPlanos(); });
+  const qi = $('#asQ'); qi.oninput = () => { S.asQ = qi.value; clearTimeout(qi._t); qi._t = setTimeout(() => { admPlanos(); const n2 = $('#asQ'); n2.focus(); n2.setSelectionRange(n2.value.length, n2.value.length); }, 200); };
+  $$('[data-asg]').forEach(b => b.onclick = () => assinaturaDialog(b.dataset.asg));
+  $$('[data-asx]').forEach(b => b.onclick = () => extRapida(b.dataset.asx));
+  $$('[data-ict]').forEach(b => b.onclick = () => contratoDialog(b.dataset.ict));
+  $('#cbSalvar').onclick = async () => {
+    const bloquear = $('#cbBloq').checked, carenciaDias = +$('#cbCar').value, contato = $('#cbCont').value.trim(), instrucoes = $('#cbInst').value.trim();
+    try { await saveConfig(c2 => { c2.cobranca = {bloquear, carenciaDias, contato:contato || undefined, instrucoes:instrucoes || undefined}; registrar(c2, `Regras de cobrança: ${bloquear ? `bloqueio após ${carenciaDias} dia(s) de carência` : 'sem bloqueio'}`); }); toast('Regras de cobrança salvas', 'success'); admPlanos(); }
+    catch (e) { toast(friendlyError(e), 'error'); }
+  };
+}
+function planoDialog(id) {
+  const p = id ? planosMap()[id] : null;
+  const emUso = id ? Object.values(S.conf.usuarios).some(u => u.plano?.planoId === id) || Object.values(instMap()).some(i => i.assinatura?.planoId === id) : false;
+  modal({title: p ? 'Editar plano' : 'Novo plano', body:`
+    <div class="row"><div class="field"><label for="plNome">Nome <span class="req">*</span></label><input class="input" id="plNome" maxlength="40" value="${esc(p?.nome || '')}" placeholder="Ex.: Anual"></div>
+      <div class="field"><label for="plPer">Período</label><select class="input" id="plPer">${Object.entries(PERIODOS).map(([k, x]) => `<option value="${k}" ${(p?.periodo || 'mensal') === k ? 'selected' : ''}>${x.t} (${x.meses} ${x.meses === 1 ? 'mês' : 'meses'})</option>`).join('')}</select></div></div>
+    <div class="row"><div class="field"><label for="plPreco">Preço do período (R$) <span class="req">*</span></label><input class="input" id="plPreco" type="number" min="0" step="0.01" value="${p ? esc(p.preco) : ''}"><span class="hint" id="plMes"></span></div>
+      <div class="field"><label for="plPub">Disponível para</label><select class="input" id="plPub">${Object.entries(PUBLICOS).map(([k, t]) => `<option value="${k}" ${(p?.publico || 'ambos') === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div></div>
+    <div class="field"><label for="plDesc">Descrição <span class="muted">(opcional)</span></label><input class="input" id="plDesc" maxlength="140" value="${esc(p?.descricao || '')}" placeholder="Aparece para o professor na escolha do plano"></div>
+    <label class="toggle"><div><b>Plano ativo</b><small>Inativo, some das opções para novas assinaturas; quem já tem continua até o vencimento.</small></div><span class="switch"><input type="checkbox" id="plAtivo" ${p?.ativo === false ? '' : 'checked'}><span></span></span></label>
+    ${p ? `<p class="hint" style="margin-top:10px">Mudar o preço vale para as próximas renovações; quem já pagou mantém o vencimento.${emUso ? ' Este plano está em uso e não pode ser excluído — desative-o se não quiser mais oferecê-lo.' : ''}</p>` : ''}`,
+    footer:`${p && !emUso ? `<button class="btn danger-ghost" id="plDel">${ic('trash')} Excluir</button><span class="spacer"></span>` : ''}<button class="btn ghost" data-close>Cancelar</button><button class="btn primary" id="plOk">${ic('check')} Salvar</button>`,
+    onMount(m) {
+      const mes = () => { const v = +m.$('#plPreco').value, ms = PERIODOS[m.$('#plPer').value].meses; m.$('#plMes').textContent = v && ms > 1 ? `Equivale a ${precoTxt(r2(v / ms))}/mês.` : ''; };
+      m.$('#plPreco').oninput = mes; m.$('#plPer').onchange = () => { if (!m.$('#plNome').value.trim()) m.$('#plNome').value = PERIODOS[m.$('#plPer').value].t; mes(); }; mes();
+      setTimeout(() => m.$('#plNome').focus(), 60);
+      const del = m.$('#plDel'); if (del) del.onclick = async () => {
+        if (!await confirmDlg(`Excluir o plano “${p.nome}”?`, {ok:'Excluir', danger:true})) return;
+        try { await saveConfig(c => { c.planos = {...planosMap(c)}; delete c.planos[id]; registrar(c, `Excluiu o plano ${p.nome}`); }); m.close(); toast('Plano excluído', 'success'); admPlanos(); } catch (e) { toast(friendlyError(e), 'error'); }
+      };
+      m.$('#plOk').onclick = async () => {
+        const nome = m.$('#plNome').value.trim().replace(/\s+/g, ' '), periodo = m.$('#plPer').value, preco = r2(m.$('#plPreco').value), publico = m.$('#plPub').value, descricao = m.$('#plDesc').value.trim(), ativo = m.$('#plAtivo').checked;
+        if (nome.length < 2) return toast('Informe o nome do plano', 'error');
+        if (m.$('#plPreco').value === '' || preco < 0) return toast('Informe o preço', 'error');
+        const b = m.$('#plOk'); busy(b, true, 'Salvando…');
+        try {
+          await saveConfig(c => {
+            c.planos = {...planosMap(c)};
+            if (Object.entries(c.planos).some(([k, x]) => k !== id && norm(x.nome) === norm(nome))) throw new Error('Já existe um plano com esse nome.');
+            const k = id || ('p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5));
+            c.planos[k] = {...(c.planos[k] || {}), nome, periodo, meses:PERIODOS[periodo].meses, preco, publico, descricao:descricao || undefined, ativo, criadoEm:c.planos[k]?.criadoEm || new Date().toISOString(), atualizadoEm:new Date().toISOString()};
+            registrar(c, `${id ? 'Alterou' : 'Criou'} o plano ${nome} (${precoTxt(preco)}/${periodoTxt(c.planos[k])})`);
+          });
+          m.close(); toast('Plano salvo', 'success'); admPlanos();
+        } catch (e) { busy(b, false); toast(e.status ? friendlyError(e) : e.message, 'error'); }
+      };
+    }});
+}
+
+/* ---------- administrador: contrato de uma instituição ---------- */
+function contratoDialog(k) {
+  const inst = instMap()[k]; if (!inst) return;
+  const a = inst.assinatura || {}, ci = contratoInfo(k), pls = planosPara('instituicao');
+  if (!pls.length && !a.planoId) return toast('Cadastre um plano disponível para instituições em Planos e assinaturas.', 'error', 6000);
+  const pid0 = a.planoId || (pls.find(([id]) => id === 'anual') || pls.find(([, p]) => p.meses === 12) || pls[pls.length - 1])[0];
+  const ini0 = a.inicio || new Date().toISOString(), ate0 = a.ate || fimDia(addMeses(ini0, planoDe(pid0)?.meses || 12)).toISOString();
+  const gest = Object.entries(S.conf.usuarios).filter(([, u]) => u.papel === 'gestor' && instsOf(u).includes(k));
+  const hist = [...(a.hist || [])].reverse().slice(0, 8);
+  let renov = false;
+  modal({title:'Contrato — ' + inst.nome, size:'lg', body:`
+    ${ci ? `<div class="callout ${ci.ativo ? (ci.k === 'warn' ? 'warn' : 'success') : 'danger'}" style="margin-bottom:16px">${ic('award')}<div><b>${esc(ci.t)}</b> · ${vagasUsadas(k)}${ci.max ? ' de ' + ci.max : ''} professor(es) com acesso pago pela instituição.</div></div>`
+      : `<p style="color:var(--text-2);margin-bottom:16px">Com contrato ativo, a instituição ganha um <b>acesso de gestor</b> para cadastrar os próprios professores e enviar a cada um o link de cadastro. O acesso de cada professor vale até a data que a instituição definir — no máximo, até o fim do contrato.</p>`}
+    <div class="row"><div class="field"><label for="ctPlano">Plano</label><select class="input" id="ctPlano">${planoOpts(pid0, 'instituicao')}${a.planoId && !pls.some(([id]) => id === a.planoId) && planoDe(a.planoId) ? `<option value="${esc(a.planoId)}" selected>${esc(planoDe(a.planoId).nome)} (inativo)</option>` : ''}</select></div>
+      <div class="field"><label for="ctValor">Valor do contrato (R$)</label><input class="input" id="ctValor" type="number" min="0" step="0.01" value="${esc(a.valor ?? planoDe(pid0)?.preco ?? '')}"><span class="hint">Valor total do período (ex.: a anuidade da instituição).</span></div></div>
+    <div class="row"><div class="field"><label for="ctIni">Início</label><input class="input" id="ctIni" type="date" value="${esc(diaInput(ini0))}"></div>
+      <div class="field"><label for="ctAte">Válido até</label><input class="input" id="ctAte" type="date" value="${esc(diaInput(ate0))}"><span class="hint">Calculado pelo plano; pode ajustar.</span></div></div>
+    <div class="row"><div class="field"><label for="ctMax">Máximo de professores</label><input class="input" id="ctMax" type="number" min="0" step="1" value="${esc(a.maxProfs || '')}" placeholder="Sem limite"></div>
+      <div class="field"><label for="ctSt">Situação</label><select class="input" id="ctSt"><option value="ativa">Ativo</option><option value="suspensa" ${a.status === 'suspensa' ? 'selected' : ''}>Suspenso (bloqueia os professores do contrato)</option></select></div></div>
+    ${ci ? `<button class="btn sm" type="button" id="ctRenova">${ic('refresh')} Renovar por mais um período</button>` : ''}
+    <div class="section-title">Acesso da instituição</div>
+    ${gest.length ? gest.map(([gk, g]) => `<div class="file-row"><span class="td-ic info">${ic('shield')}</span><div class="t"><b>${esc(g.nome)}</b><small>@${esc(gk)}${g.email ? ' · ' + esc(g.email) : ''}${g.ativo === false ? ' · desativado' : g.trocarSenha ? ' · aguardando 1º acesso' : ' · ativo'}</small></div></div>`).join('') : '<p class="small muted" style="margin-bottom:8px">Nenhum gestor ainda. Crie um acesso para a secretaria ou a coordenação da instituição.</p>'}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="btn sm" type="button" id="ctGest">${ic('plus')} Criar acesso de gestor</button>${ci?.ativo ? `<button class="btn sm" type="button" id="ctConv">${ic('link')} Gerar link de cadastro de professor</button>` : ''}</div>
+    ${hist.length ? `<div class="section-title">Histórico do contrato</div>${hist.map(h => `<div class="file-row"><div class="t"><b style="font-weight:600">${esc(h.acao)}</b><small>${esc(profName(h.por))} · ${esc(fmtDT(h.em))}</small></div></div>`).join('')}` : ''}`,
+    footer:`${ci ? `<button class="btn danger-ghost" id="ctDel">${ic('trash')} Encerrar contrato</button><span class="spacer"></span>` : ''}<button class="btn ghost" data-close>Cancelar</button><button class="btn primary" id="ctOk">${ic('check')} Salvar contrato</button>`,
+    onMount(m) {
+      const recalc = () => { const p = planoDe(m.$('#ctPlano').value), ini = deDiaInput(m.$('#ctIni').value); if (p && ini) m.$('#ctAte').value = diaInput(addMeses(ini, p.meses)); };
+      m.$('#ctPlano').onchange = () => { recalc(); const p = planoDe(m.$('#ctPlano').value); if (p && !ci) m.$('#ctValor').value = p.preco; };
+      m.$('#ctIni').onchange = recalc;
+      const rn = m.$('#ctRenova'); if (rn) rn.onclick = () => {
+        const p = planoDe(m.$('#ctPlano').value) || {meses:12}, base = baseExt(a.ate);
+        m.$('#ctIni').value = diaInput(base); m.$('#ctAte').value = diaInput(addMeses(base, p.meses)); m.$('#ctSt').value = 'ativa'; renov = true;
+        toast('Datas da renovação preenchidas. Confira o valor e salve.', 'info');
+      };
+      m.$('#ctGest').onclick = () => { m.close(); profDialog(null, {papel:'gestor', inst:k}); };
+      const cv = m.$('#ctConv'); if (cv) cv.onclick = () => { m.close(); conviteInstDialog(k); };
+      const del = m.$('#ctDel'); if (del) del.onclick = async () => {
+        if (!await confirmDlg(`Encerrar o contrato de ${inst.nome}? Os ${vagasUsadas(k)} professor(es) pagos pela instituição perdem o acesso, e os links de cadastro deixam de funcionar.`, {ok:'Encerrar contrato', danger:true})) return;
+        try { await saveConfig(c => { c.instituicoes = {...instMap(c)}; const i = c.instituicoes[k]; i.contratosAnteriores = [...(i.contratosAnteriores || []), {...i.assinatura, encerradoEm:new Date().toISOString()}].slice(-10); delete i.assinatura; registrar(c, `${i.nome}: contrato encerrado`); }); m.close(); toast('Contrato encerrado', 'success'); reAdmin(); }
+        catch (e) { toast(friendlyError(e), 'error'); }
+      };
+      m.$('#ctOk').onclick = async () => {
+        const planoId = m.$('#ctPlano').value, valor = r2(m.$('#ctValor').value), inicio = deDiaInput(m.$('#ctIni').value), ate = deDiaInput(m.$('#ctAte').value), maxProfs = Math.max(0, Math.round(+m.$('#ctMax').value || 0)), status = m.$('#ctSt').value;
+        if (!planoDe(planoId)) return toast('Escolha o plano', 'error');
+        if (!inicio || !ate) return toast('Informe o início e o fim do contrato', 'error');
+        if (new Date(ate) <= new Date(inicio)) return toast('O fim do contrato precisa ser depois do início', 'error');
+        if (maxProfs && maxProfs < vagasUsadas(k) && !await confirmDlg(`Já há ${vagasUsadas(k)} professores pelo contrato, mais que o novo limite (${maxProfs}). Os atuais continuam com acesso, mas novos cadastros ficam bloqueados até liberar vagas. Continuar?`, {ok:'Continuar'})) return;
+        const b = m.$('#ctOk'); busy(b, true, 'Salvando…');
+        try {
+          await saveConfig(c => {
+            c.instituicoes = {...instMap(c)}; const i = c.instituicoes[k]; if (!i) throw new Error('Instituição não encontrada.');
+            const ant = i.assinatura, p = planoDe(planoId, c);
+            const acao = !ant ? `Contrato criado: ${p.nome}, de ${fmtDia(inicio)} a ${fmtDia(ate)}` : renov ? `Contrato renovado até ${fmtDia(ate)}` : `Contrato alterado: ${p.nome}, até ${fmtDia(ate)}`;
+            i.assinatura = {planoId, valor, inicio, ate, maxProfs:maxProfs || undefined, status,
+              hist:[...(ant?.hist || []), {em:new Date().toISOString(), por:S.sess.user, acao:acao + (valor ? ' · ' + precoTxt(valor) : '') + (status === 'suspensa' ? ' (suspenso)' : '') + (maxProfs ? ` · até ${maxProfs} professores` : '')}].slice(-30)};
+            registrar(c, `${i.nome}: ${acao}`);
+          });
+          m.close(); toast(ci ? 'Contrato atualizado' : 'Contrato criado. Agora crie o acesso de gestor da instituição.', 'success', 5000); reAdmin();
+        } catch (e) { busy(b, false); toast(e.status ? friendlyError(e) : e.message, 'error'); }
+      };
+    }});
+}
+window.contratoDialog = contratoDialog;
+
+/* ---------- link de cadastro de professor pago pela instituição (gestor ou administrador) ---------- */
+function conviteInstDialog(k, grupo = false) {
+  k = k || S.gInst || gestorInsts()[0];
+  const ci = contratoInfo(k);
+  if (!ci?.ativo) return toast('A instituição precisa de contrato ativo para cadastrar professores. Fale com a administração da plataforma.', 'error', 6000);
+  const livres = ci.max ? ci.max - vagasUsadas(k) : Infinity;
+  if (livres <= 0) return toast(`As ${ci.max} vagas do contrato estão em uso. Suspenda um professor ou fale com a administração para ampliar o contrato.`, 'error', 7000);
+  if (!appBase() && !S.conf.linkBase) return toast('O endereço do sistema ainda não foi publicado. Avise a administração.', 'error', 6000);
+  const lim = ci.a.ate, qtd = [5, 10, 20, 40, 60, 100].filter(n => n <= livres);
+  modal({title: grupo ? 'Link para vários professores' : 'Cadastrar professor', body:`
+    <p class="muted small" style="margin-bottom:14px">${grupo ? `Um único link para vários professores de <b>${esc(instNome(k))}</b> se cadastrarem. Cada um escolhe o próprio usuário e senha.` : `Informe os dados do professor de <b>${esc(instNome(k))}</b>. O sistema gera um link pessoal de cadastro para você enviar: ele escolhe usuário e senha, e o acesso fica liberado até a data abaixo.`}</p>
+    ${grupo ? `<div class="field"><label for="ciQtd">Quantos professores podem usar o link</label><select class="input" id="ciQtd">${(qtd.length ? qtd : [livres]).map(n => `<option value="${n}">até ${n}</option>`).join('')}</select>${ci.max ? `<span class="hint">${livres} vaga${livres === 1 ? '' : 's'} livre${livres === 1 ? '' : 's'} no contrato.</span>` : ''}</div>`
+      : `<div class="row"><div class="field"><label for="ciNome">Nome do professor <span class="req">*</span></label><input class="input" id="ciNome" maxlength="80" placeholder="Nome completo"></div>
+      <div class="field"><label for="ciEmail">E-mail <span class="muted">(opcional)</span></label><input class="input" id="ciEmail" type="email" maxlength="120"></div></div>`}
+    <div class="row"><div class="field"><label for="ciAte">Acesso liberado até</label><input class="input" id="ciAte" type="date" value="${esc(diaInput(lim))}" min="${esc(diaInput(new Date()))}" max="${esc(diaInput(lim))}"><span class="hint">No máximo até o fim do contrato (${esc(fmtDia(lim))}).</span></div>
+      <div class="field"><label for="ciVal">O link de cadastro vale por</label><select class="input" id="ciVal">${[3, 7, 15, 30].map(d => `<option value="${d}" ${d === 7 ? 'selected' : ''}>${d} dias</option>`).join('')}</select></div></div>`,
+    footer:`<button class="btn ghost" data-close>Cancelar</button><button class="btn primary" id="ciOk">${ic('link')} Gerar link</button>`,
+    onMount(m) {
+      setTimeout(() => (m.$('#ciNome') || m.$('#ciAte')).focus(), 60);
+      m.$('#ciOk').onclick = async () => {
+        const nome = (m.$('#ciNome')?.value || '').trim().replace(/\s+/g, ' '), email = (m.$('#ciEmail')?.value || '').trim();
+        let ate = deDiaInput(m.$('#ciAte').value);
+        if (!grupo && (nome.length < 3 || nome.includes('@'))) return toast('Informe o nome completo do professor', 'error');
+        if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return toast('E-mail inválido', 'error');
+        if (!ate) return toast('Informe até quando vai o acesso', 'error');
+        if (new Date(ate) < Date.now()) return toast('Essa data já passou', 'error');
+        if (new Date(ate) > new Date(lim)) ate = lim;
+        const max = grupo ? +m.$('#ciQtd').value : 1, dias = +m.$('#ciVal').value;
+        const b = m.$('#ciOk'); busy(b, true, 'Gerando…');
+        try {
+          const id = 'c' + Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 6), seg = b64uEnc(rnd(12)), h = await segHash(seg);
+          await saveConfig(async c => {
+            const ci2 = contratoInfo(k, c); if (!ci2?.ativo) throw new Error('O contrato da instituição não está ativo.');
+            if (ci2.max && vagasUsadas(k, c) >= ci2.max) throw new Error('As vagas do contrato estão todas em uso.');
+            c.convites = c.convites || {};
+            for (const [kk, v] of Object.entries(c.convites)) if (new Date(v.expira) < Date.now() - 30 * DIA) delete c.convites[kk];
+            c.convites[id] = {tipo:'instituicao', h, seg: c.sisPub ? await seal(c.sisPub, seg) : null, insts:[k], conta:contaConvite(k, c), nome:nome || undefined, email:email || undefined, max, usos:0, auto:true, ativo:true,
+              acessoAte:minData(ate, ci2.a.ate), expira:minData(new Date(Date.now() + dias * DIA).toISOString(), ci2.a.ate), criadoEm:new Date().toISOString(), por:S.sess.user};
+            registrar(c, `${instMap(c)[k]?.nome}: link de cadastro ${nome ? 'para ' + nome : `para até ${max} professores`} (acesso até ${fmtDia(ate)})`);
+          });
+          m.close(); mostraConvite(id, seg); if (isGestor()) paintInstituicao(); else reAdmin();
+        } catch (e) { busy(b, false); toast(e.status ? friendlyError(e) : e.message, 'error', 6000); }
+      };
+    }});
+}
+window.conviteInstDialog = conviteInstDialog;
+
+/* ---------- área do gestor: Minha instituição ---------- */
+async function viewInstituicao() {
+  const ks = gestorInsts(); if (!ks.includes(S.gInst)) S.gInst = ks[0];
+  setPage({nav:'instituicao', title:'Minha instituição', sub:instNome(S.gInst) || 'Gestão da instituição'});
+  S.onListChange = () => { if (!$('#modal-root').children.length) paintInstituicao(); };
+  paintInstituicao();
+  try { await syncList(true); } catch {}
+  if (Object.keys(S.pedidos || {}).length) await processaPedidos().catch(() => {});
+  paintInstituicao();
+}
+const podeGerir = (x, c = S.conf) => x?.plano?.tipo === 'instituicao' && (isAdmin() || gestorInsts().includes(x.plano.inst));
+function paintInstituicao() {
+  if (!isGestor() || !$('#view') || !/^#\/instituicao/.test(location.hash)) return;
+  const k = S.gInst, ks = gestorInsts(), ci = contratoInfo(k), usadas = vagasUsadas(k), max = ci?.max || 0;
+  const doContrato = profsDaInst(k).sort((a, b) => a[1].nome.localeCompare(b[1].nome));
+  const outros = Object.entries(S.conf.usuarios).filter(([, u]) => u.papel === 'professor' && instsOf(u).includes(k) && !(u.plano?.tipo === 'instituicao' && u.plano.inst === k));
+  const cvs = Object.entries(S.conf.convites || {}).filter(([, c]) => c.tipo === 'instituicao' && (c.insts || []).includes(k) && conviteValido(c)).sort((a, b) => new Date(b[1].criadoEm) - new Date(a[1].criadoEm));
+  const pode = !!ci?.ativo && (!max || usadas < max);
+  $('#pageSub').textContent = instNome(k);
+  viewHTML(`
+    ${ks.length > 1 ? `<div class="toolbar"><div class="seg" id="gInsts">${ks.map(x => `<button data-k="${esc(x)}" class="${x === k ? 'on' : ''}">${esc(instNome(x))}</button>`).join('')}</div></div>` : ''}
+    <section class="card home-hero turno-${turno()}"><div class="hh-txt"><div class="eyebrow">Gestão da instituição</div><h2>${esc(instNome(k))}</h2>
+      <p>${ci ? `${ci.plano ? 'Plano <b>' + esc(ci.plano.nome) + '</b> · ' : ''}${ci.a.ate ? 'vigente até <b>' + esc(fmtDia(ci.a.ate)) + '</b> · ' : ''}<b>${usadas}</b>${max ? ' de ' + max : ''} professor${usadas === 1 ? '' : 'es'} com acesso` : 'Sem contrato ativo'}</p></div>
+      <div class="hh-actions"><button class="btn primary lg" id="gNovo" ${pode ? '' : 'disabled'}>${ic('plus')} Cadastrar professor</button><button class="btn lg" id="gGrupo" ${pode ? '' : 'disabled'}>${ic('link')} Link para vários</button></div></section>
+    ${!ci ? `<div class="callout danger" style="margin-bottom:18px">${ic('alert')}<div><b>Sua instituição ainda não tem contrato.</b> Para cadastrar professores, fale com a administração da plataforma.</div></div>`
+      : !ci.ativo ? `<div class="callout danger" style="margin-bottom:18px">${ic('alert')}<div><b>${ci.susp ? 'O contrato está suspenso.' : 'O contrato venceu em ' + esc(fmtDia(ci.a.ate)) + '.'}</b> Os professores da instituição ficam sem acesso${!ci.susp && cobrancaConf().bloquear && cobrancaConf().carenciaDias ? ` após ${cobrancaConf().carenciaDias} dia(s) de carência` : ''}. Fale com a administração para renovar.</div></div>`
+      : ci.dias <= 30 ? `<div class="callout warn" style="margin-bottom:18px">${ic('clock')}<div><b>O contrato vence ${ci.dias === 0 ? 'hoje' : `em ${ci.dias} dia${ci.dias > 1 ? 's' : ''}`}</b> (${esc(fmtDia(ci.a.ate))}). Fale com a administração para renovar sem interromper o acesso dos professores.</div></div>` : ''}
+    ${ci?.ativo && max && usadas >= max ? `<div class="callout warn" style="margin-bottom:18px">${ic('users')}<div><b>Todas as ${max} vagas do contrato estão em uso.</b> Suspenda quem saiu da instituição para liberar a vaga, ou peça à administração para ampliar o contrato.</div></div>` : ''}
+    <div class="stats">
+      <div class="card stat s1"><div class="s-ic">${ic('users')}</div><div><b>${usadas}</b><span>Professores com acesso</span></div></div>
+      <div class="card stat s2"><div class="s-ic">${ic('award')}</div><div><b>${max ? Math.max(0, max - usadas) : '∞'}</b><span>Vagas livres</span></div></div>
+      <div class="card stat s3"><div class="s-ic">${ic('link')}</div><div><b>${cvs.length}</b><span>Links de cadastro ativos</span></div></div>
+      <div class="card stat s4"><div class="s-ic">${ic('calendar')}</div><div><b style="font-size:20px">${ci?.a.ate ? esc(new Date(ci.a.ate).toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit', year:'2-digit'})) : '—'}</b><span>Fim do contrato</span></div></div>
+    </div>
+    <section class="card" style="margin-bottom:18px"><div class="card-head"><h3>${ic('users')} Professores da instituição <span class="count">${doContrato.length}</span></h3></div>
+      ${doContrato.length ? `<div class="u-head as-grid"><div>Professor</div><div>Usuário</div><div>Acesso até</div><div>Prazo</div><div>Situação</div><div></div></div>` : ''}
+      ${doContrato.map(([uk, u]) => { const i = acessoInfo(u);
+        return `<div class="u-row as-grid ${!i.ok ? 'off' : ''}"><div class="who">${avatar(u.nome)}<div style="min-width:0"><b>${esc(u.nome)}</b><small>${u.email ? esc(u.email) : '@' + esc(uk)}</small></div></div>
+          <div class="u-hide small">@${esc(uk)}</div><div class="u-hide small">${i.ate ? esc(fmtDia(i.ate)) : '—'}</div>
+          <div class="u-hide small">${i.ate ? (i.dias >= 0 ? `${i.dias} dia${i.dias === 1 ? '' : 's'}` : 'vencido') : '—'}</div>
+          <div><span class="badge ${i.k}">${esc(i.t)}</span>${u.trocarSenha ? ' <span class="badge warn">1º acesso pendente</span>' : ''}</div>
+          <div class="u-actions"><button class="btn sm" data-gac="${esc(uk)}">${ic('calendar')} Alterar acesso</button><button class="btn sm icon ghost" data-gsu="${esc(uk)}" title="${u.plano.suspenso ? 'Reativar' : 'Suspender'}">${ic(u.plano.suspenso ? 'unlock' : 'lock')}</button></div></div>`; }).join('')
+        || `<div class="empty" style="padding:32px 20px"><div class="empty-ic">${ic('users')}</div><h3>Nenhum professor ainda</h3><p>Use “Cadastrar professor” para gerar o link de cadastro e enviar por WhatsApp ou e-mail.</p></div>`}
+    </section>
+    ${cvs.length ? `<section class="card" style="margin-bottom:18px"><div class="card-head"><h3>${ic('link')} Links de cadastro aguardando <span class="count">${cvs.length}</span></h3></div>
+      ${cvs.map(([id, c]) => `<div class="feed-item" style="cursor:default"><span class="td-ic info">${ic('link')}</span><div class="t"><b>${c.nome ? esc(c.nome) : 'Link para vários professores'}</b><small>${c.acessoAte ? 'acesso até ' + esc(fmtDia(c.acessoAte)) + ' · ' : ''}${c.usos || 0} de ${c.max} cadastro${c.max > 1 ? 's' : ''} · o link vence ${esc(until(c.expira))}${c.email ? ' · ' + esc(c.email) : ''}</small></div>
+        <button class="btn sm" data-gcv="${esc(id)}" ${c.seg ? '' : 'disabled'}>${ic('share')} Enviar</button><button class="btn sm icon ghost" data-gcr="${esc(id)}" title="Cancelar link" style="color:var(--danger)">${ic('trash')}</button></div>`).join('')}
+    </section>` : ''}
+    ${outros.length ? `<section class="card" style="margin-bottom:18px"><div class="card-head"><h3>${ic('cap')} Também lecionam aqui</h3><span class="muted small">assinatura própria · não usam vagas</span></div>
+      ${outros.map(([uk, u]) => `<div class="feed-item" style="cursor:default">${avatar(u.nome)}<div class="t"><b>${esc(u.nome)}</b><small>@${esc(uk)}</small></div></div>`).join('')}</section>` : ''}
+    <div class="callout success">${ic('lock')}<div><b>Proteção de dados (LGPD):</b> como gestor, você controla quem tem acesso pela instituição, mas não vê as atividades nem os dados dos alunos de cada professor.</div></div>`);
+  $$('#gInsts button').forEach(b => b.onclick = () => { S.gInst = b.dataset.k; paintInstituicao(); });
+  const gn = $('#gNovo'); if (gn) gn.onclick = () => conviteInstDialog(k);
+  const gg = $('#gGrupo'); if (gg) gg.onclick = () => conviteInstDialog(k, true);
+  $$('[data-gac]').forEach(b => b.onclick = () => gestorAcessoDialog(b.dataset.gac));
+  $$('[data-gsu]').forEach(b => b.onclick = () => gestorSuspender(b.dataset.gsu));
+  $$('[data-gcv]').forEach(b => b.onclick = async () => { try { const kk = await sisKey(); if (!kk) throw 0; mostraConvite(b.dataset.gcv, await unseal(kk, S.conf.convites[b.dataset.gcv].seg)); } catch { toast('Não foi possível abrir o link. Saia e entre novamente.', 'error'); } });
+  $$('[data-gcr]').forEach(b => b.onclick = async () => {
+    if (!await confirmDlg('Cancelar este link de cadastro? Quem ainda não se cadastrou não conseguirá mais usá-lo.', {ok:'Cancelar link', danger:true})) return;
+    try { await saveConfig(c => { const v = c.convites?.[b.dataset.gcr]; if (v && v.tipo === 'instituicao' && (v.insts || []).every(x => gestorInsts().includes(x))) { v.ativo = false; registrar(c, `${instMap(c)[k]?.nome}: cancelou um link de cadastro`); } }); toast('Link cancelado', 'success'); paintInstituicao(); }
+    catch (e) { toast(friendlyError(e), 'error'); }
+  });
+}
+function gestorAcessoDialog(user) {
+  const u = S.conf.usuarios[user]; if (!podeGerir(u)) return;
+  const k = u.plano.inst, ci = contratoInfo(k), lim = ci?.a.ate;
+  modal({title:'Acesso de ' + u.nome.split(' ')[0], size:'sm', body:`
+    <p style="color:var(--text-2);margin-bottom:14px">Defina até quando <b>${esc(u.nome)}</b> pode usar a plataforma pela instituição.${lim ? ` O limite é o fim do contrato (${esc(fmtDia(lim))}).` : ''}</p>
+    <div class="field"><label for="gaAte">Acesso liberado até</label><input class="input" id="gaAte" type="date" value="${esc(diaInput(u.plano.ate || lim))}" ${lim ? `max="${esc(diaInput(lim))}"` : ''}></div>
+    <div class="chips" style="margin-bottom:14px"><button type="button" class="chip" data-ga="fim">Até o fim do contrato</button><button type="button" class="chip" data-ga="30">${ic('plus')}30 dias</button><button type="button" class="chip" data-ga="6m">${ic('plus')}6 meses</button></div>
+    <div class="field" style="margin:0"><label for="gaNota">Observação <span class="muted">(opcional)</span></label><input class="input" id="gaNota" maxlength="120"></div>
+    ${histHTML(u, 5)}`,
+    footer:`<button class="btn ghost" data-close>Cancelar</button><button class="btn primary" id="gaOk">${ic('check')} Salvar</button>`,
+    onMount(m) {
+      const el = m.$('#gaAte'), teto = d => lim && new Date(d) > new Date(lim) ? lim : d;
+      $$('[data-ga]', m.el).forEach(b => b.onclick = () => { const v = b.dataset.ga; el.value = diaInput(v === 'fim' ? lim : teto(estendeData(deDiaInput(el.value), v === '30' ? {dias:30} : {meses:6}))); });
+      m.$('#gaOk').onclick = async () => {
+        let ate = deDiaInput(el.value), nota = m.$('#gaNota').value.trim();
+        if (!ate) return toast('Informe a data', 'error');
+        if (lim && new Date(ate) > new Date(lim)) { ate = lim; toast('Ajustado para o fim do contrato', 'info'); }
+        const b = m.$('#gaOk'); busy(b, true, 'Salvando…');
+        try {
+          await saveConfig(c => { const x = c.usuarios[user]; if (!podeGerir(x, c)) throw new Error('Sem permissão para alterar este professor.'); x.plano.ate = ate; histAcesso(x, `Acesso pela instituição até ${fmtDia(ate)}`, {ate, nota:nota || undefined}); registrar(c, `${instMap(c)[k]?.nome}: acesso de @${user} até ${fmtDia(ate)}`); });
+          m.close(); toast('Acesso atualizado', 'success'); if (isGestor()) paintInstituicao(); else reAdmin();
+        } catch (e) { busy(b, false); toast(e.status ? friendlyError(e) : e.message, 'error'); }
+      };
+    }});
+}
+async function gestorSuspender(user) {
+  const u = S.conf.usuarios[user]; if (!podeGerir(u)) return;
+  const susp = !u.plano.suspenso;
+  if (susp && !await confirmDlg(`Suspender o acesso de ${u.nome}? Ele não poderá criar nem editar atividades (continua consultando o que já recebeu), e a vaga do contrato fica livre. Você pode reativar depois.`, {ok:'Suspender', danger:true})) return;
+  try {
+    await saveConfig(c => {
+      const x = c.usuarios[user]; if (!podeGerir(x, c)) throw new Error('Sem permissão para alterar este professor.');
+      if (!susp) { const ci = contratoInfo(x.plano.inst, c); if (ci?.max && vagasUsadas(x.plano.inst, c) >= ci.max) throw new Error('Não há vaga livre no contrato para reativar.'); delete x.plano.suspenso; }
+      else x.plano.suspenso = true;
+      histAcesso(x, susp ? 'Acesso suspenso pela instituição' : 'Acesso reativado pela instituição');
+      registrar(c, `${instMap(c)[x.plano.inst]?.nome}: ${susp ? 'suspendeu' : 'reativou'} @${user}`);
+    });
+    toast(susp ? 'Acesso suspenso' : 'Acesso reativado', 'success'); paintInstituicao();
+  } catch (e) { toast(e.status ? friendlyError(e) : e.message, 'error', 5000); }
+}
+
 /* ---------- ADMINISTRAÇÃO ---------- */
-const ADM_TABS = [['geral', 'Visão geral', 'home'], ['instituicoes', 'Instituições', 'cap'], ['professores', 'Professores', 'users'], ['contas', 'Armazenamento', 'inbox'], ['sistema', 'Sistema', 'globe']];
+const ADM_TABS = [['geral', 'Visão geral', 'home'], ['instituicoes', 'Instituições', 'cap'], ['professores', 'Professores', 'users'], ['planos', 'Planos e assinaturas', 'award'], ['contas', 'Armazenamento', 'inbox'], ['sistema', 'Sistema', 'globe']];
 async function viewAdmin(tab) {
   if (!ADM_TABS.some(t => t[0] === tab)) tab = 'geral';
   const tok = S.admTok = (S.admTok || 0) + 1; S.onListChange = null;
@@ -2999,7 +3592,7 @@ async function viewAdmin(tab) {
   $$('#admTabs button').forEach(b => b.onclick = () => history.replaceState(null, '', '#/admin/' + b.dataset.k) || viewAdmin(b.dataset.k));
   try { S.confEtag = null; await watchConfig(); } catch {}
   if (!vivo()) return;
-  const render = {geral:admGeral, instituicoes:admInsts, professores:admProfs, contas:admContas, sistema:admSistema}[tab];
+  const render = {geral:admGeral, instituicoes:admInsts, professores:admProfs, planos:admPlanos, contas:admContas, sistema:admSistema}[tab];
   if (tab === 'sistema') return render();
   // mostra o que já se conhece e sincroniza de verdade (antes só sincronizava se ainda não houvesse dados, e a tela ficava congelada)
   if (S.list.length) render();
@@ -3011,7 +3604,7 @@ async function viewAdmin(tab) {
   const falta = S.list.filter(it => !S.meta[it.id] && it.owner && userInsts(it.owner).length > 1);
   for (const it of falta) { try { await loadDetail(it.id); } catch {} if (!vivo()) return; }
   if (falta.length) render();
-  S.onListChange =() => { if (vivo() && !$('#modal-root').children.length && !/^(admQ|admInstSel)$/.test(document.activeElement?.id || '')) render(); };
+  S.onListChange =() => { if (vivo() && !$('#modal-root').children.length && !/^(admQ|admInstSel|asQ)$/.test(document.activeElement?.id || '')) render(); };
 }
 const admBody = html => { const el = $('#admBody'); if (el) el.innerHTML = `<div class="view-enter">${html}</div>`; return el; };
 function userStats() {
@@ -3095,15 +3688,20 @@ function relatorioMensal() {
 const conviteValido = c => !!c && c.ativo !== false && new Date(c.expira) > Date.now() && (c.usos || 0) < (c.max || 1);
 const segHash = seg => sha256hex('ea-conv|' + seg);
 async function processaPedidos({aprovar = null, recusar = null, motivo = ''} = {}) {
-  if (!isAdmin() || !S.conf) return;
+  if (!(isAdmin() || isGestor()) || !S.conf) return;
   // um clique em Aprovar/Recusar espera a rodada automática terminar, em vez de ser ignorado
   if (S.procPed) { if (!aprovar && !recusar) return; for (let i = 0; S.procPed && i < 100; i++) await sleep(300); if (S.procPed) return; }
   S.procPed = true; let novos = 0;
   try {
     for (const p of Object.values(S.pedidos || {})) {
+      if (isGestor() && S.pedIgn?.has(p.id)) continue;
       let g; try { g = (await gh('/gists/' + p.id, {token:tokOf(p.conta)})).data; } catch (e) { if (e.status === 404) { delete S.pedidos[p.id]; if (S.pedidosPend) delete S.pedidosPend[p.id]; } continue; }
       let d; try { d = JSON.parse(g.files['pedido.json'].content); } catch { continue; }
       if (d.status === 'recusado') { if (S.pedidosPend) delete S.pedidosPend[p.id]; continue; }
+      // o gestor só conclui cadastros feitos pelos links da própria instituição; os demais ficam para a administração
+      if (isGestor()) { const cv0 = S.conf.convites?.[d.convite]; if (!cv0 || cv0.tipo !== 'instituicao' || !(cv0.insts || []).every(k => gestorInsts().includes(k))) { (S.pedIgn ||= new Set()).add(p.id); continue; } }
+      // já concluído por outro aparelho (administrador e gestor abertos ao mesmo tempo)
+      if (d.pub?.x && S.conf.usuarios[norm(d.user || '')]?.pub?.x === d.pub.x) { await gh('/gists/' + p.id, {method:'DELETE', token:tokOf(p.conta)}).catch(() => {}); delete S.pedidos[p.id]; if (S.pedidosPend) delete S.pedidosPend[p.id]; continue; }
       const recusa = async m => {
         await gh('/gists/' + p.id, {method:'PATCH', token:tokOf(p.conta), body:{files:{'pedido.json':{content:JSON.stringify({...d, segredo:undefined, status:'recusado', motivo:m, em2:new Date().toISOString()}, null, 1)}}}}).catch(() => {});
         if (S.pedidosPend) delete S.pedidosPend[p.id];
@@ -3118,6 +3716,7 @@ async function processaPedidos({aprovar = null, recusar = null, motivo = ''} = {
         else if (S.conf.usuarios[user]) erro = 'Esse nome de usuário já está em uso. Escolha outro.';
         else if (!d.pub || !d.chave || !(d.nome || '').trim() || String(d.nome).includes('@')) erro = 'Dados incompletos.';
         else if (cv.tipo === 'indicacao' && String(d.instituicao || '').trim().length < 3) erro = 'Informe a instituição onde você leciona.';
+        else if (cv.tipo === 'instituicao') { const k = (cv.insts || [])[0], ci = contratoInfo(k); if (!ci?.ativo) erro = 'O contrato da instituição não está ativo. Fale com a coordenação.'; else if (ci.max && vagasUsadas(k) >= ci.max) erro = 'A instituição atingiu o limite de professores do contrato. Fale com a coordenação.'; }
         if (erro) { await recusa(erro); continue; }
         if (!cv.auto && aprovar !== p.id) { S.pedidosPend = {...(S.pedidosPend || {}), [p.id]: {...d, segredo:undefined, conta:p.conta, criado:g.created_at}}; continue; }
         await saveConfig(async c => {
@@ -3126,6 +3725,14 @@ async function processaPedidos({aprovar = null, recusar = null, motivo = ''} = {
           if (c.usuarios[user]) throw Object.assign(new Error('Esse nome de usuário já está em uso. Escolha outro.'), {recusar:true});
           const insts = (v.insts || []).filter(k => instMap(c)[k]);
           let extra = {};
+          if (v.tipo === 'instituicao') {
+            // acesso pago pela instituição, até a data que ela definiu no link (no máximo, o fim do contrato)
+            const k = insts[0], ci = contratoInfo(k, c), agora = new Date().toISOString();
+            if (!ci?.ativo) throw Object.assign(new Error('O contrato da instituição não está ativo. Fale com a coordenação.'), {recusar:true});
+            if (ci.max && vagasUsadas(k, c) >= ci.max) throw Object.assign(new Error('A instituição atingiu o limite de professores do contrato. Fale com a coordenação.'), {recusar:true});
+            const ate = minData(v.acessoAte, ci.a.ate) || undefined;
+            extra = {plano:{tipo:'instituicao', inst:k, ate, inicio:agora}, planoHist:[{em:agora, por:S.sess.user, acao:`Cadastro pelo link da instituição ${instMap(c)[k]?.nome || ''}`, ate}]};
+          }
           if (v.tipo === 'indicacao') {
             // instituição informada pelo professor: usa a existente de mesmo nome ou cadastra uma nova
             const nomeI = String(d.instituicao).trim().replace(/\s+/g, ' ').slice(0, 80);
@@ -3137,14 +3744,15 @@ async function processaPedidos({aprovar = null, recusar = null, motivo = ''} = {
             extra = {plano:{tipo:'teste', inicio:new Date().toISOString(), fimTeste:new Date(Date.now() + pc.testeDias * DIA).toISOString(), preco:pc.preco}, indicadoPor:ref};
           }
           if (!insts.length) insts.push(instIdOf(null, c));
-          const conta = c.contas[v.conta] && S.sess.contas[v.conta] ? v.conta : (instMap(c)[insts[0]]?.conta && S.sess.contas[instMap(c)[insts[0]].conta] ? instMap(c)[insts[0]].conta : leastLoadedConta());
+          let conta = c.contas[v.conta] && S.sess.contas[v.conta] ? v.conta : (instMap(c)[insts[0]]?.conta && S.sess.contas[instMap(c)[insts[0]].conta] ? instMap(c)[insts[0]].conta : leastLoadedConta());
+          if (!S.sess.contas[conta]) conta = S.sess.conta;   // só grava numa conta cujo token esta sessão tem
           const pg = (await gh('/gists', {method:'POST', token:tokOf(conta), body:{description:`[EA-perfil:${user}]`, public:false, files:{'perfil.json':{content:JSON.stringify({usuario:user, chave:null})}}}})).data;
           c.usuarios[user] = {nome:String(d.nome).trim().slice(0, 80), email:String(d.email || '').trim().slice(0, 120), papel:'professor', conta, inst:insts[0], insts, ativo:true, pub:d.pub, chave:d.chave,
             cofres:{[conta]:{versao:c.contas[conta].versao, box: await seal(d.pub, tokOf(conta))}},
             chaveSis: c.sisPub && S.sess.sis ? {rev:c.sisRev, box: await seal(d.pub, S.sess.sis)} : undefined,
             perfil:pg.id, perfilOwner:pg.owner.login, trocarSenha:false, criadoEm:new Date().toISOString(), viaConvite:d.convite, ...extra};
           v.usos = (v.usos || 0) + 1;
-          registrar(c, `Cadastro de @${user} (${String(d.nome).trim()}) concluído ${v.tipo === 'indicacao' ? `por indicação${extra.indicadoPor ? ' de @' + extra.indicadoPor : ''} — teste de ${planoConf(c).testeDias} dias` : 'pelo convite'}`);
+          registrar(c, `Cadastro de @${user} (${String(d.nome).trim()}) concluído ${v.tipo === 'indicacao' ? `por indicação${extra.indicadoPor ? ' de @' + extra.indicadoPor : ''} — teste de ${planoConf(c).testeDias} dias` : v.tipo === 'instituicao' ? `pelo link da instituição ${instMap(c)[insts[0]]?.nome || ''}${extra.plano?.ate ? ' — acesso até ' + fmtDia(extra.plano.ate) : ''}` : 'pelo convite'}`);
         });
         await gh('/gists/' + p.id, {method:'DELETE', token:tokOf(p.conta)}).catch(() => {});
         delete S.pedidos[p.id]; if (S.pedidosPend) delete S.pedidosPend[p.id]; novos++;
@@ -3153,16 +3761,12 @@ async function processaPedidos({aprovar = null, recusar = null, motivo = ''} = {
     }
   } finally { S.procPed = false; }
   if (location.hash.startsWith('#/admin/professores')) admProfs();
+  if (isGestor() && novos) paintInstituicao();
   return novos;
 }
-// situação do plano de um professor
-function planoInfo(u) {
-  const pl = u?.plano; if (!pl) return null;
-  if (pl.tipo === 'teste') { const d = diasAte(pl.fimTeste); return {tipo:'teste', dias:d, k: d < 0 ? 'danger' : d <= 5 ? 'warn' : 'info', t: d < 0 ? 'Teste encerrado' : `Teste: ${d} dia${d === 1 ? '' : 's'}`}; }
-  if (pl.tipo === 'assinante') { const d = pl.pagoAte ? diasAte(pl.pagoAte) : null; return {tipo:'assinante', dias:d, k: d != null && d < 0 ? 'danger' : d != null && d <= 5 ? 'warn' : 'success', t: d != null && d < 0 ? 'Pagamento vencido' : 'Assinante'}; }
-  return null;
-}
-const planoBadge = u => { const i = planoInfo(u); return i ? `<span class="badge ${i.k}" title="${i.tipo === 'teste' ? 'Teste até ' + esc(fmtDia(u.plano.fimTeste)) : u.plano.pagoAte ? 'Pago até ' + esc(fmtDia(u.plano.pagoAte)) : ''}">${esc(i.t)}</span>` : ''; };
+// situação do plano de um professor (compatível com as telas antigas)
+function planoInfo(u) { const i = acessoInfo(u); return !i || i.tipo === 'isento' || i.tipo === 'equipe' ? null : i; }
+const planoBadge = u => { const i = planoInfo(u); return i ? `<span class="badge ${i.k}" title="${i.ate ? 'Acesso até ' + esc(fmtDia(i.ate)) : 'Sem vencimento'}">${esc(i.t)}</span>` : ''; };
 function conviteDialog() {
   const marc = [S.admInst && instMap()[S.admInst] ? S.admInst : Object.keys(instMap())[0]];
   modal({title:'Convidar professor', body:`
@@ -3201,11 +3805,11 @@ function conviteDialog() {
 function mostraConvite(id, seg) {
   const cv = S.conf.convites?.[id]; if (!cv) return;
   const link = linkApp(`convite/${id}.${seg}`), nomes = (cv.insts || []).map(instNome).filter(Boolean).join(', ');
-  const msg = `Olá${cv.nome ? ', ' + cv.nome.split(' ')[0] : ''}! Você foi convidado(a) para a plataforma de entregas de trabalhos${nomes ? ' — ' + nomes : ''}.\n\nFaça seu cadastro (você escolhe usuário e senha):\n${link}\n\nO convite vale até ${fmtDTlong(cv.expira)}.`;
+  const msg = `Olá${cv.nome ? ', ' + cv.nome.split(' ')[0] : ''}! Você foi convidado(a) para a plataforma de entregas de trabalhos${nomes ? ' — ' + nomes : ''}.${cv.tipo === 'instituicao' ? `\n\n✅ Seu acesso é oferecido pela instituição${cv.acessoAte ? ` e vale até ${fmtDia(cv.acessoAte)}` : ''}.` : ''}\n\nFaça seu cadastro (você escolhe usuário e senha):\n${link}\n\nO link de cadastro vale até ${fmtDTlong(cv.expira)}.`;
   modal({title:'Convite pronto', body:`
-    <p style="color:var(--text-2);margin-bottom:14px">Envie o link ou mostre o QR code ao professor. ${cv.max > 1 ? `Vale para até <b>${cv.max} cadastros</b>` : 'Vale para <b>um cadastro</b>'}, até ${esc(fmtDTlong(cv.expira))}.</p>
+    <p style="color:var(--text-2);margin-bottom:14px">Envie o link ou mostre o QR code ao professor.${cv.tipo === 'instituicao' && cv.acessoAte ? ` Acesso liberado até <b>${esc(fmtDia(cv.acessoAte))}</b>.` : ''} ${cv.max > 1 ? `Vale para até <b>${cv.max} cadastros</b>` : 'Vale para <b>um cadastro</b>'}, até ${esc(fmtDTlong(cv.expira))}.</p>
     ${qrBox(link, {titulo:'Cadastro do professor', legenda: nomes ? 'Convite — ' + nomes : 'Convite de cadastro', arquivo:`convite-${id}.png`, msg})}
-    <p class="small muted" style="margin-top:10px">${cv.auto ? 'Os cadastros serão concluídos automaticamente.' : 'Cada cadastro aguardará sua aprovação em Administração → Professores.'}</p>`,
+    <p class="small muted" style="margin-top:10px">${cv.auto ? 'Os cadastros são concluídos automaticamente em poucos minutos.' : 'Cada cadastro aguardará sua aprovação em Administração → Professores.'}</p>`,
     footer:`<button class="btn" id="cvMail">${ic('mail')} E-mail</button><button class="btn primary" id="cvCopy">${ic('copy')} Copiar mensagem</button>`,
     onMount(m) {
       bindQrBox(m.el, link);
@@ -3252,10 +3856,11 @@ function admProfs() {
       ${us.map(([k, u]) => { const s = st[k] || {atv:0, ent:0}, me = k === S.sess.user;
         return `<div class="u-row ${u.ativo === false ? 'off' : ''}">
           <div class="who">${avatar(u.nome)}<div style="min-width:0"><b>${esc(u.nome)}${me ? ' <span class="badge muted" style="height:20px">você</span>' : ''}</b><small>@${esc(k)}${multiInst() ? ' · ' + esc(instsNomes(u)) : ''}${u.indicadoPor ? ' · indicado por ' + esc(profName(u.indicadoPor)) : ''}${u.email ? ' · ' + esc(u.email) : ''}${Object.keys(S.conf.contas).length > 1 ? ' · conta ' + esc(u.conta) : ''}</small></div></div>
-          <div class="u-hide">${u.papel === 'admin' ? '<span class="badge accent">Administrador</span>' : '<span class="badge muted">Professor</span>'}</div>
+          <div class="u-hide">${u.papel === 'admin' ? '<span class="badge accent">Administrador</span>' : u.papel === 'gestor' ? '<span class="badge info">Gestor</span>' : '<span class="badge muted">Professor</span>'}</div>
           <div class="u-hide"><b>${s.atv}</b></div><div class="u-hide"><b>${s.ent}</b></div>
           <div style="display:flex;gap:4px;flex-wrap:wrap">${u.ativo === false ? '<span class="badge danger">Desativado</span>' : u.trocarSenha ? '<span class="badge warn">Aguardando 1º acesso</span>' : '<span class="badge success">Ativo</span>'}${planoBadge(u)}</div>
           <div class="u-actions">
+            ${u.papel === 'professor' ? `<button class="btn sm icon ghost" data-act="plano" data-u="${esc(k)}" title="Assinatura e acesso">${ic('calendar')}</button>` : ''}
             <button class="btn sm icon ghost" data-act="edit" data-u="${esc(k)}" title="Editar">${ic('edit')}</button>
             ${me ? '' : `
             <button class="btn sm icon ghost" data-act="toggle" data-u="${esc(k)}" title="${u.ativo === false ? 'Reativar' : 'Desativar'}">${ic(u.ativo === false ? 'unlock' : 'lock')}</button>
@@ -3272,6 +3877,7 @@ function admProfs() {
   $$('[data-act]').forEach(b => b.onclick = () => {
     const k = b.dataset.u, u = S.conf.usuarios[k];
     if (b.dataset.act === 'edit') profDialog(k);
+    if (b.dataset.act === 'plano') assinaturaDialog(k);
     if (b.dataset.act === 'toggle') toggleUser(k, u);
     if (b.dataset.act === 'del') deleteUser(k, u);
   });
@@ -3283,26 +3889,27 @@ function leastLoadedConta() {
 }
 // conta sugerida para um novo professor: a padrão da instituição dele, senão a menos ocupada
 const contaPadrao = insts => { const c = (insts || []).map(k => instMap()[k]?.conta).find(c => c && S.conf.contas[c]); return c || leastLoadedConta(); };
-function profDialog(editKey) {
-  const u = editKey ? S.conf.usuarios[editKey] : null, contas = Object.keys(S.conf.contas);
-  modal({title: u ? 'Editar usuário' : 'Novo professor', body:`
+function profDialog(editKey, preset = {}) {
+  const u = editKey ? S.conf.usuarios[editKey] : null, contas = Object.keys(S.conf.contas), papel0 = u?.papel || preset.papel || 'professor';
+  modal({title: u ? 'Editar usuário' : papel0 === 'gestor' ? 'Novo gestor da instituição' : 'Novo professor', body:`
     <div class="field"><label for="nNome">Nome completo <span class="req">*</span></label><input class="input" id="nNome" maxlength="80" value="${esc(u?.nome || '')}" placeholder="Ex.: Carlos Henrique Souza"></div>
     <div class="row"><div class="field"><label for="nUser">Usuário <span class="req">*</span></label><input class="input" id="nUser" maxlength="30" autocapitalize="off" spellcheck="false" value="${esc(editKey || '')}" ${u ? 'disabled' : ''} placeholder="carlos.souza"><span class="hint">Usado para entrar. Não pode ser alterado depois.</span></div>
     <div class="field"><label for="nEmail">E-mail <span class="muted">(opcional)</span></label><input class="input" id="nEmail" type="email" maxlength="120" value="${esc(u?.email || '')}" placeholder="professor@escola.edu.br"></div></div>
     <div class="field"><span class="label">Instituições onde leciona <span class="req">*</span></span>
-      <div id="nInsts" style="display:flex;flex-direction:column;gap:6px">${(() => { const marc = u ? instsOf(u) : [S.admInst && instMap()[S.admInst] ? S.admInst : Object.keys(instMap())[0]];
+      <div id="nInsts" style="display:flex;flex-direction:column;gap:6px">${(() => { const marc = u ? instsOf(u) : [preset.inst && instMap()[preset.inst] ? preset.inst : S.admInst && instMap()[S.admInst] ? S.admInst : Object.keys(instMap())[0]];
         return Object.entries(instMap()).sort((a, b) => a[1].nome.localeCompare(b[1].nome)).map(([k, i]) => `<label class="check" style="margin:0"><input type="checkbox" value="${esc(k)}" ${marc.includes(k) ? 'checked' : ''}><span>${esc(i.nome)}</span></label>`).join(''); })()}</div>
       <span class="hint">${multiInst() ? 'Marque todas em que o professor trabalha. Com mais de uma, ele escolhe a instituição ao criar cada atividade.' : 'Para atender outra instituição, cadastre-a em Administração → Instituições.'}</span></div>
-    <div class="row"><div class="field"><label for="nPapel">Perfil de acesso</label><select class="input" id="nPapel"><option value="professor" ${u?.papel !== 'admin' ? 'selected' : ''}>Professor</option><option value="admin" ${u?.papel === 'admin' ? 'selected' : ''}>Administrador</option></select><span class="hint">Administradores gerenciam usuários e armazenamento.</span></div>
+    <div class="row"><div class="field"><label for="nPapel">Perfil de acesso</label><select class="input" id="nPapel"><option value="professor" ${papel0 === 'professor' ? 'selected' : ''}>Professor</option><option value="gestor" ${papel0 === 'gestor' ? 'selected' : ''}>Gestor da instituição</option><option value="admin" ${papel0 === 'admin' ? 'selected' : ''}>Administrador</option></select><span class="hint">Gestor: área da instituição para cadastrar professores e enviar links (não vê atividades). Administrador: gerencia todo o sistema.</span></div>
     <div class="field" ${contas.length > 1 && !u ? '' : 'hidden'}><label for="nConta">Conta de armazenamento</label><select class="input" id="nConta">${contas.map(c => `<option value="${esc(c)}" ${(u?.conta || leastLoadedConta()) === c ? 'selected' : ''}>@${esc(c)}</option>`).join('')}</select><span class="hint">Sugerida a conta com menos professores.</span></div></div>
-    ${u && u.papel !== 'admin' ? `<div class="row"><div class="field"><label for="nPlano">Plano</label><select class="input" id="nPlano"><option value="">Sem cobrança</option><option value="teste" ${u.plano?.tipo === 'teste' ? 'selected' : ''}>Período de teste</option><option value="assinante" ${u.plano?.tipo === 'assinante' ? 'selected' : ''}>Assinante</option></select></div>
-      <div class="field"><label for="nPlanoAte" id="nPlanoAteL">${u.plano?.tipo === 'teste' ? 'Teste até' : 'Pago até'}</label><input class="input" id="nPlanoAte" type="date" value="${esc(((u.plano?.tipo === 'teste' ? u.plano.fimTeste : u.plano?.pagoAte) || '').slice(0, 10))}"></div></div>` : ''}
+    ${u ? (u.papel === 'professor' ? `<div class="callout info small" style="margin-bottom:14px;align-items:center">${ic('calendar')}<div style="flex:1">Acesso: <b>${esc(acessoInfo(u).rot || 'Isento')}</b>${acessoInfo(u).ate ? ' até ' + esc(fmtDia(acessoInfo(u).ate)) : ''}</div><button class="btn sm" type="button" id="nAss">Gerenciar assinatura</button></div>` : '')
+      : `<div class="field" id="nAcessoF" ${papel0 === 'professor' ? '' : 'hidden'}><label for="nAcesso">Acesso inicial</label><select class="input" id="nAcesso"><option value="">Isento (sem cobrança)</option><option value="teste">Teste grátis (${planoConf().testeDias} dias)</option>${planosPara('professor').map(([k, p]) => `<option value="p:${esc(k)}">${esc(p.nome)} — ${esc(precoPlano(p))} (pago agora)</option>`).join('')}${instsComContrato().length ? '<option value="inst">Pago pela instituição (contrato)</option>' : ''}</select><span class="hint">Pode ser alterado e estendido depois em Planos e assinaturas.</span></div>`}
     ${u ? '' : `<div class="callout info small">${ic('key')}<div>Uma <b>senha temporária</b> será gerada. No primeiro acesso, o professor cria a própria senha — nem você terá acesso a ela.</div></div>`}`,
     footer:`<button class="btn ghost" data-close>Cancelar</button><button class="btn primary" id="nOk">${ic('check')} ${u ? 'Salvar' : 'Cadastrar'}</button>`,
     onMount(m) {
       if (!u) m.$('#nNome').oninput = () => { if (!m.$('#nUser').dataset.t) m.$('#nUser').value = suggestUser(m.$('#nNome').value); };
       if (!u) m.$('#nUser').oninput = () => { m.$('#nUser').dataset.t = 1; };
-      const npl = m.$('#nPlano'); if (npl) npl.onchange = () => { m.$('#nPlanoAteL').textContent = npl.value === 'teste' ? 'Teste até' : 'Pago até'; };
+      const nas = m.$('#nAss'); if (nas) nas.onclick = () => { m.close(); assinaturaDialog(editKey); };
+      if (!u) m.$('#nPapel').onchange = () => { m.$('#nAcessoF').hidden = m.$('#nPapel').value !== 'professor'; };
       if (!u) { const sug = () => { m.$('#nConta').value = contaPadrao($$('#nInsts input:checked', m.el).map(x => x.value)); }; sug(); $$('#nInsts input', m.el).forEach(x => x.onchange = sug); }
       setTimeout(() => m.$('#nNome').focus(), 60);
       m.$('#nOk').onclick = async () => {
@@ -3312,32 +3919,32 @@ function profDialog(editKey) {
         if (!insts.length) return toast('Marque pelo menos uma instituição', 'error');
         if (!u && !validUser(user)) return toast('Usuário: 3 a 30 caracteres (letras minúsculas, números, . - _)', 'error', 5000);
         if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return toast('E-mail inválido', 'error');
+        const ac = !u && papel === 'professor' ? m.$('#nAcesso').value : '';
+        if (ac === 'inst' && !insts.some(k => contratoInfo(k)?.ativo)) return toast('Nenhuma das instituições marcadas tem contrato ativo.', 'error', 5000);
         const b = m.$('#nOk'); busy(b, true, u ? 'Salvando…' : 'Criando acesso…');
         try {
           if (u) {
             await saveConfig(async c => {
               const x = c.usuarios[editKey]; x.nome = nome; x.email = email; registrar(c, `Editou @${editKey}`);
-              const npl = m.$('#nPlano');
-              if (npl) {
-                const tipo = npl.value, ate = m.$('#nPlanoAte').value ? new Date(m.$('#nPlanoAte').value + 'T23:59:00').toISOString() : null;
-                if (!tipo) delete x.plano;
-                else if (tipo === 'teste') x.plano = {...(x.plano || {}), tipo, inicio:x.plano?.inicio || new Date().toISOString(), fimTeste: ate || x.plano?.fimTeste || new Date(Date.now() + planoConf(c).testeDias * DIA).toISOString()};
-                else x.plano = {...(x.plano || {}), tipo, pagoAte: ate || undefined, preco: x.plano?.preco ?? planoConf(c).preco};
-                if ((u.plano?.tipo || '') !== tipo) registrar(c, `Plano de @${editKey}: ${tipo === 'assinante' ? 'assinante' : tipo === 'teste' ? 'período de teste' : 'sem cobrança'}`);
-              }
               const val = insts.filter(k => instMap(c)[k]);
               if (val.length) { x.insts = val.includes(x.inst) ? [x.inst, ...val.filter(k => k !== x.inst)] : val; x.inst = x.insts[0]; }
               if (x.papel !== papel && editKey !== S.sess.user) {
                 x.papel = papel;
-                if (papel === 'admin') { const keep = x.cofres; x.cofres = {}; for (const cid of Object.keys(c.contas)) x.cofres[cid] = keep[cid] || {versao:c.contas[cid].versao, box: await seal(x.pub, tokOf(cid))}; }
-                else x.cofres = {[x.conta]: x.cofres[x.conta]};
+                const keep = x.cofres, alvo = papel === 'admin' ? Object.keys(c.contas) : papel === 'gestor' ? contasGestor(c, x.conta, x.insts || [x.inst]) : [x.conta];
+                x.cofres = {}; for (const cid of alvo) x.cofres[cid] = keep[cid] || {versao:c.contas[cid].versao, box: await seal(x.pub, tokOf(cid))};
               }
             });
             m.close(); toast('Usuário atualizado', 'success');
             if (editKey === S.sess.user) { S.sess.nome = nome; sessStore.set(S.sess); applySession(S.sess); $('#shell')?.remove(); route(); } else admProfs();
           } else {
             const pw = genPw();
-            await saveConfig(async c => { if (c.usuarios[user]) throw new Error('Já existe um usuário com esse nome de acesso.'); c.usuarios[user] = await newUserRecord(c, {user, nome, email, papel, conta, inst: insts}, pw); registrar(c, `Cadastrou @${user} (${nome})`); });
+            await saveConfig(async c => {
+              if (c.usuarios[user]) throw new Error('Já existe um usuário com esse nome de acesso.');
+              const pl = planoInicial(ac, c, insts);   // valida antes de criar o perfil
+              const rec = await newUserRecord(c, {user, nome, email, papel, conta, inst: insts}, pw);
+              if (pl) { rec.plano = pl; rec.planoHist = [{em:new Date().toISOString(), por:S.sess.user, acao:'Cadastro: ' + descPlano(pl, c), ate:pl.fimTeste || pl.pagoAte || pl.ate, valor:pl.tipo === 'assinante' ? pl.preco : undefined}]; }
+              c.usuarios[user] = rec; registrar(c, `Cadastrou @${user} (${nome})${papel === 'gestor' ? ' como gestor de ' + insts.map(k => instMap(c)[k]?.nome).join(', ') : pl ? ' — ' + descPlano(pl, c) : ''}`);
+            });
             m.close(); admProfs(); showCredentials(nome, user, pw, true);
           }
         } catch (e) { busy(b, false); toast(e.status ? friendlyError(e) : e.message, 'error', 5000); }
@@ -3386,12 +3993,14 @@ function admInsts() {
   const ist = instStats(), insts = Object.entries(instMap()).sort((a, b) => a[1].nome.localeCompare(b[1].nome)), sozinha = insts.length === 1;
   admBody(`
     ${syncWarnings()}
-    <div class="callout info" style="margin-bottom:18px">${ic('cap')}<div><b>Várias instituições num só sistema:</b> cada professor pode lecionar em uma ou mais instituições (marque-as no cadastro dele). Quem está em mais de uma escolhe a instituição ao criar cada atividade. O nome aparece no painel do professor e na página de envio dos alunos, e os números ficam separados por instituição. Para distribuir a carga, cadastre também contas de armazenamento extras em <a href="#/admin/contas">Armazenamento</a>.</div></div>
-    <div class="atv-grid">${insts.map(([k, i]) => { const s = ist[k];
+    <div class="callout info" style="margin-bottom:18px">${ic('cap')}<div><b>Várias instituições num só sistema:</b> cada professor pode lecionar em uma ou mais instituições (marque-as no cadastro dele). Instituições com <b>contrato</b> (ex.: plano anual) ganham um acesso de gestor para cadastrar os próprios professores e enviar os links de cadastro. Quem está em mais de uma escolhe a instituição ao criar cada atividade. O nome aparece no painel do professor e na página de envio dos alunos, e os números ficam separados por instituição. Para distribuir a carga, cadastre também contas de armazenamento extras em <a href="#/admin/contas">Armazenamento</a>.</div></div>
+    <div class="atv-grid">${insts.map(([k, i]) => { const s = ist[k], ci = contratoInfo(k), ng = Object.values(S.conf.usuarios).filter(u => u.papel === 'gestor' && instsOf(u).includes(k)).length;
       return `<div class="card conta-card">
         <div style="display:flex;gap:12px;align-items:center;min-width:0">${avatar(i.nome)}<div style="min-width:0"><b style="display:block">${esc(i.nome)}</b><small class="muted">${i.criadoEm ? 'desde ' + fmtDate(i.criadoEm) : 'instituição original'}</small></div></div>
-        <div class="info-list" style="margin:0"><div><span>Usuários</span><b>${s.prof}</b></div><div><span>Atividades</span><b>${s.atv}</b></div><div><span>Entregas</span><b>${s.ent}</b></div></div>
+        <div>${ci ? `<span class="badge ${ci.k}">${ic('award')}${esc(ci.t)}</span>` : '<span class="badge muted">Sem contrato</span>'}</div>
+        <div class="info-list" style="margin:0"><div><span>Usuários</span><b>${s.prof}</b></div>${ci ? `<div><span>Pagos pelo contrato</span><b>${vagasUsadas(k)}${ci.max ? ' de ' + ci.max : ''}</b></div><div><span>Gestores</span><b>${ng}</b></div>` : ''}<div><span>Atividades</span><b>${s.atv}</b></div><div><span>Entregas</span><b>${s.ent}</b></div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn sm primary" data-icont="${esc(k)}">${ic('award')} ${ci ? 'Contrato' : 'Criar contrato'}</button>
           <button class="btn sm" data-iprof="${esc(k)}">${ic('users')} Professores</button>
           <button class="btn sm ghost" data-iren="${esc(k)}">${ic('edit')} Renomear</button>
           ${!sozinha && !s.prof ? `<button class="btn sm danger-ghost" data-idel="${esc(k)}">${ic('trash')} Remover</button>` : ''}
@@ -3399,6 +4008,7 @@ function admInsts() {
       <button class="card conta-card" id="addInst" style="align-items:center;justify-content:center;border-style:dashed;cursor:pointer;min-height:200px;color:var(--primary);font-weight:700;font:inherit">${ic('plus')}<span>Nova instituição</span><small class="muted" style="font-weight:500">Depois cadastre os professores dela</small></button>
     </div>`);
   $('#addInst').onclick = () => instDialog();
+  $$('[data-icont]').forEach(b => b.onclick = () => contratoDialog(b.dataset.icont));
   $$('[data-iren]').forEach(b => b.onclick = () => instDialog(b.dataset.iren));
   $$('[data-iprof]').forEach(b => b.onclick = () => { S.admInst = b.dataset.iprof; history.replaceState(null, '', '#/admin/professores'); viewAdmin('professores'); });
   $$('[data-idel]').forEach(b => b.onclick = async () => {
@@ -3548,10 +4158,10 @@ function admSistema() {
       <label class="toggle"><div><b>Permitir indicações</b><small>Desligado, o botão some e os links de indicação deixam de funcionar.</small></div><span class="switch"><input type="checkbox" id="pAtivo" ${pc.ativo ? 'checked' : ''}><span></span></span></label>
       <label class="toggle"><div><b>Concluir cadastros automaticamente</b><small>Desligado, cada cadastro por indicação espera sua aprovação em Professores.</small></div><span class="switch"><input type="checkbox" id="pAuto" ${pc.auto ? 'checked' : ''}><span></span></span></label>
       <div class="row" style="margin-top:12px"><div class="field"><label for="pDias">Dias de teste grátis</label><input class="input" id="pDias" type="number" min="0" max="365" value="${pc.testeDias}"></div>
-      <div class="field"><label for="pPreco">Mensalidade (R$)</label><input class="input" id="pPreco" type="number" min="0" step="0.01" value="${pc.preco}"></div></div>
+      <div class="field"><span class="label">Preços</span><span class="hint" style="margin-top:8px">Definidos em <a href="#/admin/planos">Planos e assinaturas</a>. A mensagem de indicação usa o plano Mensal (${esc(precoTxt(pc.preco))}).</span></div></div>
       <div class="info-list" style="margin:0 0 12px"><div><span>Cadastros por indicação</span><b>${ind.length}</b></div><div><span>Em teste</span><b>${teste}</b></div><div><span>Teste encerrado (sem assinatura)</span><b>${fim}</b></div><div><span>Assinantes</span><b>${ass}</b></div></div>
       <button class="btn" id="pSalvar">${ic('check')} Salvar</button>
-      <p class="hint" style="margin-top:8px">O sistema não faz cobranças: ao fim do teste, o professor é avisado no painel para falar com você. Marque quem pagou em Professores → editar → Plano.</p></section>`; })()}
+      <p class="hint" style="margin-top:8px">O sistema não faz cobranças automáticas: ao fim do teste, o professor vê os planos e como pagar. Registre pagamentos e estenda acessos em <a href="#/admin/planos">Planos e assinaturas</a>.</p></section>`; })()}
     <section class="card form-card"><h3>${ic('clock')} Retenção de arquivos</h3><p>Por quanto tempo os arquivos dos alunos ficam na nuvem. Vale para as atividades criadas a partir de agora; as existentes mantêm o prazo com que foram criadas.</p>
       <div class="input-group" style="max-width:360px"><select class="input" id="sRet">${[10, 15, 30, 60, 90].map(n => `<option value="${n}" ${(c.retencaoDias || RETENCAO_DIAS) === n ? 'selected' : ''}>${n} dias após o prazo</option>`).join('')}</select><button class="btn" id="sRetOk">Salvar</button></div>
       <div class="callout info" style="margin-top:12px">${ic('trash')}<div>Sem prazo, ou em entrega atrasada, conta a partir do envio. A limpeza é feita automaticamente pelo app de professores e administradores enquanto estiverem em uso. Dados da entrega, notas e devolutivas são mantidos. Prazos maiores ocupam mais espaço nas contas do GitHub.</div></div></section>
@@ -3582,10 +4192,10 @@ function admSistema() {
     catch (e) { toast(friendlyError(e), 'error'); }
   };
   $('#pSalvar').onclick = async () => {
-    const ativo = $('#pAtivo').checked, auto = $('#pAuto').checked, dias = Math.max(0, Math.min(365, Math.round(+$('#pDias').value || 0))), preco = Math.max(0, Math.round((+$('#pPreco').value || 0) * 100) / 100);
+    const ativo = $('#pAtivo').checked, auto = $('#pAuto').checked, dias = Math.max(0, Math.min(365, Math.round(+$('#pDias').value || 0))), preco = planoConf().preco;
     try {
       await saveConfig(c => {
-        c.plano = {testeDias:dias, preco}; c.indicacao = {ativo, auto};
+        c.plano = {...(c.plano || {}), testeDias:dias}; c.indicacao = {ativo, auto};
         Object.values(c.convites || {}).forEach(v => { if (v.tipo === 'indicacao') { v.auto = auto; if (!ativo) v.ativo = false; } });
         registrar(c, `Indicações ${ativo ? 'ativas' : 'desativadas'} · teste de ${dias} dias · ${precoTxt(preco)}/mês`);
       });
@@ -3707,7 +4317,7 @@ async function startConvite(code, ref) {
   const indic = cv.tipo === 'indicacao', pc = planoConf(conf), quem = ref && conf.usuarios?.[norm(ref)]?.nome;
   const lead = indic
     ? `${quem ? `<b>${esc(quem)}</b> indicou você. ` : ''}Receba os trabalhos da turma por um único link, avalie com nota e devolutiva e acompanhe quem ainda não entregou. <b>${pc.testeDias} dias grátis</b>; depois, ${esc(precoTxt(pc.preco))}/mês.`
-    : `Você foi convidado(a) para a plataforma${nomes.length ? ' de <b>' + esc(nomes.join(', ')) + '</b>' : ''}. Escolha seu usuário e uma senha só sua — ninguém mais terá acesso a ela.`;
+    : `Você foi convidado(a) para a plataforma${nomes.length ? ' de <b>' + esc(nomes.join(', ')) + '</b>' : ''}. ${cv.tipo === 'instituicao' ? `Seu acesso é oferecido pela instituição${cv.acessoAte ? ` e vale até <b>${esc(fmtDia(cv.acessoAte))}</b>` : ''}. ` : ''}Escolha seu usuário e uma senha só sua — ninguém mais terá acesso a ela.`;
   convTela(indic ? `Experimente grátis por ${pc.testeDias} dias.` : 'Bem-vindo(a)! Crie seu acesso.', lead, `
     <form id="cvForm" autocomplete="off">
       <div class="eyebrow">Cadastro de professor</div><h2>Seus dados</h2>
@@ -4108,6 +4718,11 @@ function route() {
   if (!S.sess) return viewLogin();
   if (S.mustChange || S.sess.trocar) return viewTrocarSenha();
   ensureShell(); updateBadges();
+  // gestor de instituição: só a área da instituição e as configurações
+  if (isGestor()) { if (parts[0] === 'config') return viewConfig(); if (parts[0] !== 'instituicao') history.replaceState(null, '', location.pathname + location.search + '#/instituicao'); return viewInstituicao(); }
+  // assinatura vencida/suspensa: não cria nem edita atividades; consulta continua liberada
+  S.bloq = acessoBloqueado();
+  if (S.bloq && ['', 'painel', 'nova', 'editar'].includes(parts[0])) return viewBloqueado();
   switch (parts[0]) {
     case 'admin': return isAdmin() ? viewAdmin(parts[1] || 'geral') : go('painel');
     case 'atividades': return viewAtividades();
@@ -4138,7 +4753,7 @@ if (S.sess) {
   startPolling();
   $('#app').innerHTML = `<div style="height:100vh;display:grid;place-items:center">${ic('loader', 'spin')}</div>`;
   if (/^#\/(entregar|e)\//.test(location.hash)) route();
-  else watchConfig().catch(() => {}).then(() => S.sess && loadPerfil()).then(() => ensureLinkKeys()).then(() => ensureInstituicoes()).then(() => ensureChaveSistema()).catch(() => {}).then(() => ensureIndicacao()).catch(() => {}).then(() => ensureChaveDados()).catch(() => {}).then(() => autoUpdatePublished()).catch(() => {}).finally(() => { if (S.sess) route(); });
+  else watchConfig().catch(() => {}).then(() => S.sess && loadPerfil()).then(() => ensureLinkKeys()).then(() => ensureInstituicoes()).then(() => ensurePlanos()).catch(() => {}).then(() => ensureChaveSistema()).catch(() => {}).then(() => ensureIndicacao()).catch(() => {}).then(() => ensureChaveDados()).catch(() => {}).then(() => autoUpdatePublished()).catch(() => {}).finally(() => { if (S.sess) route(); });
 } else route();
 </script>
 </body>
