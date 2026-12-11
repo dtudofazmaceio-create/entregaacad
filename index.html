@@ -581,7 +581,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
    ========================================================= */
 const APP_SOURCE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 const APP = 'EntregaAcadêmica';
-const APP_VERSION = '6.1';           // versão deste arquivo
+const APP_VERSION = '6.2';           // versão deste arquivo
 const SHORT_LINK_MIN = '5.1';        // versão publicada mínima que entende links curtos (#/e/…)
 const verNum = v => String(v || '0').split('.').map(Number).reduce((a, n, i) => a + n / Math.pow(1000, i), 0);
 const TAG = '[EA]';
@@ -1192,13 +1192,13 @@ function chaveDadosDialog() {
   const falhou = !!S.sess.dkFalhou;
   modal({title:'Sua chave de proteção de dados', body:`
     <p style="color:var(--text-2);margin-bottom:12px">As entregas dos seus alunos são cifradas com uma chave <b>só sua</b>, liberada pela sua senha. Nem a administração da plataforma consegue lê-las (LGPD).</p>
-    ${falhou ? `<div class="callout warn" style="margin-bottom:14px">${ic('alert')}<div><b>Sua chave de proteção não abriu com o acesso atual</b> (por exemplo, depois de uma redefinição de senha feita em versões anteriores). Importe seu <b>arquivo de recuperação</b> para voltar a ler as entregas protegidas. Se não tiver o arquivo, você pode criar uma chave nova — as entregas antigas protegidas continuarão ilegíveis (inclusive para você).</div></div>` : ''}
+    ${falhou ? `<div class="callout warn" style="margin-bottom:14px">${ic('alert')}<div><b>Sua chave de proteção não abriu com o acesso atual</b> (por exemplo, depois de uma redefinição de acesso com chave nova). Importe seu <b>arquivo de recuperação</b> para voltar a ler as entregas protegidas. Se não tiver o arquivo, você pode criar uma chave nova — as entregas antigas protegidas continuarão ilegíveis (inclusive para você).</div></div>` : ''}
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       ${S.sess.dk ? `<button class="btn primary" id="dkBaixar">${ic('download')} Baixar arquivo de recuperação</button>` : ''}
       <label class="btn ${falhou ? 'primary' : ''}" style="cursor:pointer">${ic('upload')} Importar arquivo de recuperação<input type="file" id="dkArq" accept=".json,application/json" hidden></label>
       ${falhou ? `<button class="btn danger-ghost" id="dkNova">${ic('refresh')} Criar chave nova</button>` : ''}
     </div>
-    <p class="small muted" style="margin-top:12px">O arquivo de recuperação é a sua chave: com ele você cria uma senha nova se esquecer a atual (<b>Esqueci minha senha</b>, na tela de entrada). Guarde-o em local seguro e não o envie a ninguém — a administração não consegue redefinir sua senha.</p>`,
+    <p class="small muted" style="margin-top:12px">O arquivo de recuperação é a sua chave: com ele você cria uma senha nova se esquecer a atual (<b>Esqueci minha senha</b>, na tela de entrada). Guarde-o em local seguro e não o envie a ninguém.${recAtiva() ? ' Se perder a senha e o arquivo, o administrador da plataforma pode recuperar seu acesso preservando seus dados (a recuperação é registrada e você é avisado).' : ' A administração não consegue redefinir sua senha.'}</p>`,
     footer:`<button class="btn" data-close>Fechar</button>`,
     onMount(m) {
       const b = m.$('#dkBaixar'); if (b) b.onclick = baixarRecuperacao;
@@ -1370,6 +1370,161 @@ async function ensureChaveSistema() {
     });
   } catch (e) { if (gerada) { delete S.sess.sis; sessStore.set(S.sess); } if (e.message !== 'outro') throw e; }
 }
+/* ---------- recuperação de contas pela administração ----------
+   Para quando o professor esquece a senha E não baixou o arquivo de recuperação.
+   - Chave de recuperação (par ECDH): a pública fica em conf.recuperacao.pub; a privada fica cifrada só para cada
+     ADMINISTRADOR (conf.recuperacao.cofres[admin]) e é liberada no login dele. Não vai para professores nem gestores
+     (diferente da chave do sistema, que todos os usuários têm).
+   - Cópia de segurança do acesso: no login, o app do próprio usuário cifra a chave de login dele com a chave pública
+     de recuperação e grava no perfil (perfil.custodia). Nada é gravado em texto aberto.
+   - Recuperar: o administrador abre a cópia, confere que é da conta, cifra a mesma chave de login com uma senha
+     temporária e grava na configuração (trocarSenha). O professor entra, cria a senha pessoal e continua com as
+     mesmas atividades, entregas e chave de dados. Cada recuperação fica no histórico e o professor é avisado. */
+const recAtiva = (c = S.conf) => !!(c?.recuperacao?.ativo && c.recuperacao.pub);
+let recKeyCache = null;
+async function recKey() {
+  const b = S.sess?.rec; if (!b) return null;
+  if (recKeyCache?.b !== b) recKeyCache = {b, k: await crypto.subtle.importKey('pkcs8', b64d(b), EC, false, ['deriveKey'])};
+  return recKeyCache.k;
+}
+// confere se uma chave privada (pkcs8 em base64) corresponde à chave pública da conta
+async function chaveConfere(b64, pub) {
+  try { const k = await crypto.subtle.importKey('pkcs8', b64d(b64), EC, true, ['deriveKey']); const j = await crypto.subtle.exportKey('jwk', k); return !!pub && j.x === pub.x && j.y === pub.y; }
+  catch { return false; }
+}
+const adminsDe = c => Object.entries(c.usuarios || {}).filter(([, u]) => u.papel === 'admin' && u.pub);
+// cria a chave de recuperação (primeira vez) e entrega cifrada aos administradores que ainda não a têm
+async function ensureChaveRecuperacao() {
+  if (!isAdmin() || !S.conf) return;
+  const r0 = S.conf.recuperacao;
+  if (r0 && r0.ativo === false) return;                    // desligada pelo administrador
+  if (r0?.pub && !S.sess.rec) return;                       // ainda não liberada nesta sessão (o próximo login resolve)
+  if (r0?.pub && adminsDe(S.conf).every(([k]) => r0.cofres?.[k]) && Object.keys(r0.cofres || {}).every(k => S.conf.usuarios[k]?.papel === 'admin')) return;
+  await ativarRecuperacao(!r0?.pub);
+}
+async function ativarRecuperacao(nova) {
+  let gerada = nova ? await novaChaveSistema() : null;
+  await saveConfig(async c => {
+    if (gerada && c.recuperacao?.pub && c.recuperacao.ativo !== false) gerada = null;   // outro administrador ativou ao mesmo tempo
+    if (gerada) {
+      c.recuperacao = {ativo:true, pub:gerada.pub, rev:Date.now(), cofres:{}, ativadoEm:new Date().toISOString(), por:S.sess.user};
+      registrar(c, 'Ativou a recuperação de contas pela administração');
+    }
+    const priv = gerada ? gerada.priv : S.sess.rec, r = c.recuperacao;
+    if (!r?.pub || !priv) return;
+    r.cofres = r.cofres || {};
+    for (const [k, u] of adminsDe(c)) if (!r.cofres[k]) r.cofres[k] = await seal(u.pub, priv);
+    for (const k of Object.keys(r.cofres)) if (c.usuarios[k]?.papel !== 'admin') delete r.cofres[k];   // deixou de ser administrador
+  });
+  if (gerada) { S.sess.rec = gerada.priv; sessStore.set(S.sess); }
+}
+async function desativarRecuperacao() {
+  await saveConfig(c => { c.recuperacao = {ativo:false, desativadoEm:new Date().toISOString(), por:S.sess.user}; registrar(c, 'Desativou a recuperação de contas pela administração'); });
+  delete S.sess.rec; sessStore.set(S.sess); recKeyCache = null;
+}
+// grava (ou atualiza) a cópia de segurança do acesso no perfil do próprio usuário
+async function ensureCustodia() {
+  if (!S.sess || S.sess.trocar || S.mustChange || !S.sess.lpk || !S.conf) return;
+  const u = S.conf.usuarios?.[S.sess.user]; if (!u?.pub || !u.perfil) return;
+  const remote = await lePerfilRemoto(); if (remote === null) return;
+  const cu = remote.custodia, r = S.conf.recuperacao;
+  if (!recAtiva()) { if (cu) await gravaPerfilCampos({custodia:null}); return; }
+  if (cu?.box && cu.rev === r.rev && cu.pubX === u.pub.x) return;
+  if (!await chaveConfere(S.sess.lpk, u.pub)) return;
+  await gravaPerfilCampos({custodia:{rev:r.rev, pubX:u.pub.x, box: await seal(r.pub, JSON.stringify({u:S.sess.user, lpk:S.sess.lpk})), em:new Date().toISOString()}});
+}
+async function perfilDeUsuario(u) {
+  const token = S.sess.contas[u.perfilOwner]?.token || S.sess.contas[u.conta]?.token || S.cfg.token;
+  return JSON.parse((await gh('/gists/' + u.perfil, {token})).data.files['perfil.json'].content) || {};
+}
+const custodiaOk = (u, p, c = S.conf) => !!(recAtiva(c) && p?.custodia?.box && p.custodia.rev === c.recuperacao.rev && p.custodia.pubX === u?.pub?.x);
+// recuperação completa: mesma chave de login, senha temporária nova — atividades, entregas e chave de dados preservadas
+async function recuperarComCustodia(k, p) {
+  const u = S.conf.usuarios[k], rk = await recKey();
+  if (!rk) throw new Error('A chave de recuperação não está liberada nesta sessão. Saia e entre novamente.');
+  let d; try { d = JSON.parse(await unseal(rk, p.custodia.box)); } catch { throw new Error('Não foi possível abrir a cópia de segurança deste usuário.'); }
+  if (d.u !== k || !await chaveConfere(d.lpk, u.pub)) throw new Error('A cópia de segurança não confere com a conta atual. Use “Redefinir com chave nova”.');
+  const pw = genPw(), chave = await wrapPriv(b64d(d.lpk), pw);
+  chave.rev = Math.max(Date.now(), (p.chave?.rev || 0) + 1);   // precisa valer mais que a senha gravada no perfil
+  await saveConfig(c => {
+    const x = c.usuarios[k]; if (!x || x.pub?.x !== u.pub.x) throw new Error('O cadastro deste usuário mudou. Atualize a página e tente de novo.');
+    x.chave = chave; x.trocarSenha = true; x.sessaoRev = Date.now();
+    x.recuperacao = {em:new Date().toISOString(), por:S.sess.user, tipo:'completa'};
+    registrar(c, `Recuperou o acesso de @${k} (${u.nome}) — dados preservados`);
+  });
+  return pw;
+}
+// sem cópia de segurança: chaves de login novas. Conta, atividades e armazenamento continuam; entregas protegidas
+// antigas só voltam a abrir se o professor importar o arquivo de recuperação (se um dia encontrá-lo).
+async function redefinirChaveNova(k, p) {
+  const u = S.conf.usuarios[k], pw = genPw(), keys = await makeKeys(pw);
+  keys.chave.rev = Math.max(Date.now(), (p?.chave?.rev || 0) + 1);
+  await saveConfig(async c => {
+    const x = c.usuarios[k]; if (!x) throw new Error('Usuário não encontrado.');
+    const cof = {};
+    for (const cid of Object.keys(x.cofres || {})) {
+      if (!c.contas[cid]) continue;
+      if (!S.sess.contas[cid]) throw new Error(`Sua sessão não tem acesso à conta @${cid}. Saia e entre novamente.`);
+      cof[cid] = {versao:c.contas[cid].versao, box: await seal(keys.pub, tokOf(cid))};
+    }
+    x.pub = keys.pub; x.chave = keys.chave; x.cofres = cof; x.trocarSenha = true; x.sessaoRev = Date.now();
+    if (c.sisPub && S.sess.sis) x.chaveSis = {rev:c.sisRev, box: await seal(keys.pub, S.sess.sis)}; else delete x.chaveSis;
+    if (c.pages?.cofres?.[k]) delete c.pages.cofres[k];
+    if (c.recuperacao?.cofres?.[k]) { if (S.sess.rec && x.papel === 'admin') c.recuperacao.cofres[k] = await seal(keys.pub, S.sess.rec); else delete c.recuperacao.cofres[k]; }
+    x.recuperacao = {em:new Date().toISOString(), por:S.sess.user, tipo:'chave-nova'};
+    registrar(c, `Redefiniu o acesso de @${k} (${u.nome}) com chave nova`);
+  });
+  return pw;
+}
+async function recuperarContaDialog(k) {
+  const u = S.conf.usuarios[k]; if (!u) return;
+  if (k === S.sess.user) return toast('Para a sua própria conta, use o arquivo de recuperação ou peça a outro administrador.', 'info', 6000);
+  let p = null, erroP = null;
+  try { p = await perfilDeUsuario(u); } catch (e) { erroP = e; }
+  const ok = custodiaOk(u, p), semChave = recAtiva() && !S.sess.rec, ult = u.recuperacao;
+  const conf = `<label class="check" style="margin:14px 0 0"><input type="checkbox" id="rcConf"><span>Confirmei a identidade de <b>${esc(u.nome)}</b> e o pedido partiu dele(a).</span></label>`;
+  modal({title:'Recuperar acesso', body:`
+    <div class="who" style="display:flex;gap:10px;align-items:center;margin-bottom:14px">${avatar(u.nome)}<div><b>${esc(u.nome)}</b><small class="muted" style="display:block">@${esc(k)}${u.email ? ' · ' + esc(u.email) : ''}</small></div></div>
+    ${ult ? `<p class="small muted" style="margin-bottom:12px">Última recuperação: ${esc(fmtDT(ult.em))} por ${esc(profName(ult.por))}.</p>` : ''}
+    ${erroP ? `<div class="callout warn" style="margin-bottom:12px">${ic('alert')}<div>Não foi possível ler o perfil deste usuário (${esc(friendlyError(erroP))}). Só a redefinição com chave nova está disponível.</div></div>` : ''}
+    ${ok ? (semChave ? `<div class="callout warn">${ic('key')}<div><b>A chave de recuperação ainda não foi liberada neste aparelho.</b> Saia e entre novamente para poder recuperar com os dados preservados.</div></div>` : `
+      <div class="callout success">${ic('shield')}<div><b>Cópia de segurança encontrada</b> (gravada em ${esc(fmtDT(p.custodia.em))}). A recuperação gera uma <b>senha temporária</b> e mantém tudo do professor: atividades, entregas, notas e a chave de proteção dos dados dos alunos.</div></div>`)
+    : `<div class="callout warn">${ic('alert')}<div><b>Este usuário ainda não tem cópia de segurança do acesso.</b> ${recAtiva() ? 'Ela é criada automaticamente quando ele entra no sistema com a recuperação ativada — ele não entrou desde então.' : 'A recuperação de contas está desativada (Administração → Sistema).'}
+      <br><br>Você pode <b>redefinir com chave nova</b>: o professor recebe uma senha temporária e mantém o cadastro, as atividades e as avaliações, mas as <b>entregas protegidas antigas</b> só voltarão a abrir se ele importar o arquivo de recuperação.</div></div>`}
+    <p class="small muted" style="margin-top:12px">${ic('lock')} Use somente a pedido do próprio professor. A senha temporária dá acesso à conta até ele criar a senha pessoal; entregue-a só a ele. A ação fica no histórico e o professor é avisado no próximo acesso. Sessões abertas dele são encerradas.</p>
+    ${conf}`,
+    footer:`<button class="btn ghost" data-close>Cancelar</button>${ok && !semChave ? '' : `<button class="btn ${ok ? '' : 'primary'}" id="rcNova">${ic('refresh')} Redefinir com chave nova</button>`}${ok && !semChave ? `<button class="btn primary" id="rcOk">${ic('key')} Recuperar acesso</button>` : ''}`,
+    onMount(m) {
+      const exige = () => { if (!m.$('#rcConf').checked) { toast('Confirme a identidade do professor antes de continuar.', 'error'); return false; } return true; };
+      const fim = (pw) => { m.close(); admProfs(); showCredentials(u.nome, k, pw, false); };
+      const bo = m.$('#rcOk'); if (bo) bo.onclick = async () => {
+        if (!exige()) return; busy(bo, true, 'Recuperando…');
+        try { fim(await recuperarComCustodia(k, p)); } catch (e) { busy(bo, false); toast(e.status ? friendlyError(e) : e.message, 'error', 7000); }
+      };
+      const bn = m.$('#rcNova'); if (bn) bn.onclick = async () => {
+        if (!exige()) return;
+        if (!await confirmDlg(`Redefinir o acesso de ${u.nome} com chave nova? As entregas protegidas antigas ficarão ilegíveis até ele importar o arquivo de recuperação.`, {ok:'Redefinir', danger:true})) return;
+        busy(bn, true, 'Redefinindo…');
+        try { fim(await redefinirChaveNova(k, p)); } catch (e) { busy(bn, false); toast(e.status ? friendlyError(e) : e.message, 'error', 7000); }
+      };
+    }});
+}
+// quem já tem cópia de segurança (lê o perfil de cada usuário)
+async function verificarCobertura(btn) {
+  const lista = Object.entries(S.conf.usuarios).filter(([k, u]) => u.ativo !== false && u.perfil), out = {ok:[], falta:[], erro:[]};
+  busy(btn, true, 'Verificando…');
+  for (let i = 0; i < lista.length; i += 5) {
+    await Promise.all(lista.slice(i, i + 5).map(async ([k, u]) => { try { (custodiaOk(u, await perfilDeUsuario(u)) ? out.ok : out.falta).push([k, u]); } catch { out.erro.push([k, u]); } }));
+  }
+  busy(btn, false);
+  const li = a => a.map(([k, u]) => `<div class="file-row"><div class="t"><b>${esc(u.nome)}</b><small>@${esc(k)}${multiInst() ? ' · ' + esc(instsNomes(u)) : ''}</small></div></div>`).join('');
+  modal({title:'Cobertura da recuperação', body:`
+    <div class="info-list" style="margin:0 0 14px"><div><span>Com cópia de segurança</span><b>${out.ok.length}</b></div><div><span>Sem cópia (ainda não entraram)</span><b>${out.falta.length}</b></div>${out.erro.length ? `<div><span>Não verificados</span><b>${out.erro.length}</b></div>` : ''}</div>
+    ${out.falta.length ? `<p class="small" style="margin-bottom:8px"><b>Peça a estes usuários que entrem no sistema uma vez</b> para ficarem cobertos:</p><div style="max-height:260px;overflow:auto">${li(out.falta)}</div>` : '<p class="small muted">Todos os usuários ativos estão cobertos.</p>'}
+    ${out.erro.length ? `<p class="small muted" style="margin-top:12px">Não foi possível ler o perfil de: ${out.erro.map(([k]) => '@' + esc(k)).join(', ')}.</p>` : ''}`,
+    footer:'<button class="btn primary" data-close>Fechar</button>'});
+}
+window.recuperarContaDialog = recuperarContaDialog;
 // histórico de ações administrativas (guardado na configuração, últimas 300)
 function registrar(c, acao) {
   c.log = Array.isArray(c.log) ? c.log : [];
@@ -1454,10 +1609,11 @@ async function doLogin(user, pw, keep) {
     if (pr.dados?.box) { try { dk = await unseal(k.key, pr.dados.box); dkPub = pr.dados.pub; } catch { dkFalhou = true; } } } catch {} }
   let pagesTok = null; if (u.papel === 'admin' && conf.pages?.cofres?.[user]) { try { pagesTok = await unseal(k.key, conf.pages.cofres[user]); } catch {} }
   let sis = null, sisFalhou = false; if (conf.sisPub && u.chaveSis) { try { sis = await unseal(k.key, u.chaveSis.box); } catch { sisFalhou = true; } }
-  const sess = {user, nome:u.nome, papel:u.papel, conta:u.conta, contas, keep, trocar, desde:Date.now(), sis, sisFalhou, pagesTok, dk, dkPub, dkFalhou, lpk: b64e(k.raw)};
+  let rec = null; if (u.papel === 'admin' && recAtiva(conf) && conf.recuperacao.cofres?.[user]) { try { rec = await unseal(k.key, conf.recuperacao.cofres[user]); } catch {} }
+  const sess = {user, nome:u.nome, papel:u.papel, conta:u.conta, contas, keep, trocar, desde:Date.now(), sis, sisFalhou, pagesTok, dk, dkPub, dkFalhou, rec, lpk: b64e(k.raw)};
   clearLocalData(); sessStore.set(sess); S.conf = conf; store.set('conf', conf); applySession(sess);
   S.mustChange = trocar ? k.raw : null;
-  S.perfil = null; S.perfilEtag = null; loadPerfil().catch(() => {}); if (copiaLocalAtiva()) pedeArmazenamentoPersistente(); ensureLinkKeys().catch(() => {}).then(() => ensureInstituicoes()).catch(() => {}).then(() => ensurePlanos()).catch(() => {}).then(() => ensureChaveSistema()).catch(() => {}).then(() => ensureIndicacao()).catch(() => {}).then(() => ensureChaveDados()).catch(() => {}).then(() => autoUpdatePublished());
+  S.perfil = null; S.perfilEtag = null; loadPerfil().catch(() => {}); if (copiaLocalAtiva()) pedeArmazenamentoPersistente(); ensureLinkKeys().catch(() => {}).then(() => ensureInstituicoes()).catch(() => {}).then(() => ensurePlanos()).catch(() => {}).then(() => ensureChaveSistema()).catch(() => {}).then(() => ensureIndicacao()).catch(() => {}).then(() => ensureChaveDados()).catch(() => {}).then(() => ensureChaveRecuperacao()).catch(() => {}).then(() => ensureCustodia()).catch(() => {}).then(() => autoUpdatePublished());
   return sess;
 }
 async function setOwnPassword(raw, newPw) {
@@ -1466,8 +1622,14 @@ async function setOwnPassword(raw, newPw) {
   let remote = {}; try { remote = JSON.parse((await gh('/gists/' + u.perfil, {token:tokOf(S.sess.conta)})).data.files['perfil.json'].content) || {}; } catch {}
   await gh('/gists/' + u.perfil, {method:'PATCH', token:tokOf(S.sess.conta), body:{files:{'perfil.json':{content:JSON.stringify({...remote, usuario:S.sess.user, chave}, null, 1)}}}});
   S.perfilEtag = null;
+  S.sess.lpk = b64e(raw);
+  // depois de uma recuperação pela administração a chave de login é a mesma: a chave de dados volta a abrir aqui mesmo
+  if (remote.dados?.box && !S.sess.dk) {
+    try { const lk = await crypto.subtle.importKey('pkcs8', raw, EC, false, ['deriveKey']); S.sess.dk = await unseal(lk, remote.dados.box); S.sess.dkPub = remote.dados.pub; S.sess.dkFalhou = false; S.sess.dkPendente = false; S.details = {}; }
+    catch { S.sess.dkFalhou = true; }
+  }
   S.sess.trocar = false; sessStore.set(S.sess); S.mustChange = null;
-  ensureChaveDados().catch(() => {});
+  ensureChaveDados().catch(() => {}).then(() => ensureCustodia()).catch(() => {});
 }
 async function newUserRecord(conf, {user, nome, email, papel, conta, inst}, pw, trocar = true) {
   const keys = await makeKeys(pw);
@@ -2115,6 +2277,8 @@ function viewInstall() {
       await ensurePlanos().catch(() => {});
       await ensureIndicacao().catch(() => {});
       await ensureChaveDados().catch(() => {});
+      await ensureChaveRecuperacao().catch(() => {});
+      await ensureCustodia().catch(() => {});
       store.del('cfg');
       startPolling(); history.replaceState(null, '', '#/admin/professores'); route();
       modal({title:'Sistema instalado!', body:`<p style="color:var(--text-2);margin-bottom:14px">Este é o endereço oficial da plataforma. Envie aos professores junto com o usuário e senha de cada um (você os cadastra em <b>Administração → Professores</b>).</p>
@@ -2158,9 +2322,11 @@ function viewLogin() {
   };
 }
 function viewTrocarSenha() {
+  const rc = S.conf?.usuarios?.[S.sess.user]?.recuperacao;
   $('#app').innerHTML = authLayout('Defina sua senha pessoal.', 'Por segurança, troque a senha temporária recebida do administrador antes de continuar. Só você saberá a nova senha.',
     `<form class="card setup-card" id="tsForm">
-      <div class="eyebrow">Primeiro acesso</div><h2>Criar nova senha</h2>
+      <div class="eyebrow">${rc ? 'Recuperação de acesso' : 'Primeiro acesso'}</div><h2>Criar nova senha</h2>
+      ${rc ? `<div class="callout ${rc.tipo === 'completa' ? 'success' : 'warn'} small" style="margin-bottom:14px">${ic('shield')}<div>Seu acesso foi recuperado por <b>${esc(profName(rc.por))}</b> (administração) em ${esc(fmtDT(rc.em))}. ${rc.tipo === 'completa' ? 'Suas atividades, entregas e a chave de proteção dos dados foram preservadas.' : 'Suas atividades e avaliações foram mantidas; para voltar a abrir as entregas protegidas antigas, importe seu arquivo de recuperação em Configurações (se tiver).'} Se você não pediu esta recuperação, avise a coordenação.</div></div>` : ''}
       <p class="muted small" style="margin-bottom:20px">Olá, ${esc(S.sess.nome)}. Use pelo menos 8 caracteres.</p>
       ${S.mustChange instanceof ArrayBuffer ? '' : pwField('tsOld', 'Senha temporária')}
       ${pwField('tsPw', 'Nova senha', 'mín. 8 caracteres', 'new-password')}${pwField('tsPw2', 'Confirmar nova senha', '', 'new-password')}
@@ -2260,7 +2426,7 @@ function pendencias() {
 function avisoChave() {
   if (S.sess?.dkFalhou) return `<div class="callout danger" style="margin-bottom:18px;align-items:center">${ic('key')}<div style="flex:1"><b>As entregas protegidas estão bloqueadas neste acesso.</b> Importe seu arquivo de recuperação para voltar a lê-las.</div><button class="btn sm primary" onclick="chaveDadosDialog()">Recuperar acesso</button></div>`;
   if (S.sess?.dkPendente) return `<div class="callout warn" style="margin-bottom:18px;align-items:center">${ic('key')}<div style="flex:1"><b>Entre novamente neste aparelho</b> para liberar sua chave de proteção de dados.</div><button class="btn sm primary" onclick="logout()">Sair e entrar</button></div>`;
-  if (S.sess?.dk && !S.perfil?.dados?.backupEm && S.perfil) return `<div class="callout info" style="margin-bottom:18px;align-items:center">${ic('lock')}<div style="flex:1"><b>Baixe seu arquivo de recuperação.</b> Só com ele você consegue criar uma senha nova se esquecer a atual — por proteção de dados, a administração não redefine senhas.</div><button class="btn sm primary" onclick="baixarRecuperacao()">Baixar</button></div>`;
+  if (S.sess?.dk && !S.perfil?.dados?.backupEm && S.perfil) return `<div class="callout info" style="margin-bottom:18px;align-items:center">${ic('lock')}<div style="flex:1"><b>Baixe seu arquivo de recuperação.</b> Com ele você mesmo cria uma senha nova se esquecer a atual, a qualquer hora${recAtiva() ? ' (a administração também pode recuperar seu acesso, se precisar)' : ' — por proteção de dados, a administração não redefine senhas'}.</div><button class="btn sm primary" onclick="baixarRecuperacao()">Baixar</button></div>`;
   return '';
 }
 function avisoPlano() {
@@ -2973,6 +3139,7 @@ function viewConfig() {
       <button class="btn danger-ghost" id="cLocalDel">${ic('trash')} Apagar as cópias deste aparelho</button></section>
     <section class="card form-card"><h3>${ic('lock')} Proteção dos dados dos alunos <span class="badge ${S.sess.dk ? 'success' : 'warn'}">${S.sess.dk ? 'chave ativa' : S.sess.dkFalhou ? 'precisa recuperar' : 'pendente'}</span></h3>
       <p>As entregas, listas de turma e prorrogações das suas atividades são cifradas com uma <b>chave só sua</b>, liberada pela sua senha. Nem a administração da plataforma consegue lê-las (LGPD).${S.perfil?.dados?.backupEm ? ` Arquivo de recuperação baixado em ${esc(fmtDia(S.perfil.dados.backupEm))}.` : ''}</p>
+      ${recAtiva() ? `<div class="callout info small" style="margin-bottom:12px">${ic('shield')}<div><b>Recuperação pela administração ativa.</b> ${S.perfil?.custodia?.box ? 'Sua conta está coberta: s' : 'S'}e você esquecer a senha e não tiver o arquivo de recuperação, o administrador pode gerar uma senha temporária para você, preservando suas atividades e entregas. Toda recuperação fica registrada e você é avisado no próximo acesso.${S.conf?.usuarios?.[S.sess.user]?.recuperacao ? ` Última recuperação da sua conta: ${esc(fmtDT(S.conf.usuarios[S.sess.user].recuperacao.em))}.` : ''}</div></div>` : ''}
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" onclick="chaveDadosDialog()">${ic('key')} Gerenciar minha chave</button><button class="btn" onclick="avisoPrivacidade()">${ic('lock')} Aviso de Privacidade</button></div></section>
     ${!isAdmin() && !isGestor() ? minhaAssinaturaHTML(u) : ''}
     ${planoConf().ativo && !isGestor() ? `<section class="card form-card"><h3>${ic('gift')} Indique a um colega</h3><p>Envie o sistema para outros professores com uma mensagem pronta sobre os recursos. Eles ganham ${planoConf().testeDias} dias grátis.${planoInfo(u) ? ` Seu plano: <b>${esc(planoInfo(u).t)}</b>.` : ''}</p><button class="btn primary" onclick="indicarDialog()">${ic('gift')} Indicar a um colega</button></section>` : ''}
@@ -3863,6 +4030,7 @@ function admProfs() {
             ${u.papel === 'professor' ? `<button class="btn sm icon ghost" data-act="plano" data-u="${esc(k)}" title="Assinatura e acesso">${ic('calendar')}</button>` : ''}
             <button class="btn sm icon ghost" data-act="edit" data-u="${esc(k)}" title="Editar">${ic('edit')}</button>
             ${me ? '' : `
+            <button class="btn sm icon ghost" data-act="recup" data-u="${esc(k)}" title="Recuperar acesso (senha esquecida)">${ic('key')}</button>
             <button class="btn sm icon ghost" data-act="toggle" data-u="${esc(k)}" title="${u.ativo === false ? 'Reativar' : 'Desativar'}">${ic(u.ativo === false ? 'unlock' : 'lock')}</button>
             <button class="btn sm icon ghost" data-act="del" data-u="${esc(k)}" title="Excluir" style="color:var(--danger)">${ic('trash')}</button>`}
           </div></div>`; }).join('') || '<div class="empty"><p>Nenhum usuário encontrado.</p></div>'}
@@ -3880,6 +4048,7 @@ function admProfs() {
     if (b.dataset.act === 'plano') assinaturaDialog(k);
     if (b.dataset.act === 'toggle') toggleUser(k, u);
     if (b.dataset.act === 'del') deleteUser(k, u);
+    if (b.dataset.act === 'recup') recuperarContaDialog(k);
   });
 }
 function leastLoadedConta() {
@@ -3932,6 +4101,8 @@ function profDialog(editKey, preset = {}) {
                 x.papel = papel;
                 const keep = x.cofres, alvo = papel === 'admin' ? Object.keys(c.contas) : papel === 'gestor' ? contasGestor(c, x.conta, x.insts || [x.inst]) : [x.conta];
                 x.cofres = {}; for (const cid of alvo) x.cofres[cid] = keep[cid] || {versao:c.contas[cid].versao, box: await seal(x.pub, tokOf(cid))};
+                if (c.recuperacao?.pub) { c.recuperacao.cofres = c.recuperacao.cofres || {};
+                  if (papel === 'admin' && S.sess.rec) c.recuperacao.cofres[editKey] = await seal(x.pub, S.sess.rec); else if (papel !== 'admin') delete c.recuperacao.cofres[editKey]; }
               }
             });
             m.close(); toast('Usuário atualizado', 'success');
@@ -3943,6 +4114,7 @@ function profDialog(editKey, preset = {}) {
               const pl = planoInicial(ac, c, insts);   // valida antes de criar o perfil
               const rec = await newUserRecord(c, {user, nome, email, papel, conta, inst: insts}, pw);
               if (pl) { rec.plano = pl; rec.planoHist = [{em:new Date().toISOString(), por:S.sess.user, acao:'Cadastro: ' + descPlano(pl, c), ate:pl.fimTeste || pl.pagoAte || pl.ate, valor:pl.tipo === 'assinante' ? pl.preco : undefined}]; }
+              if (papel === 'admin' && c.recuperacao?.pub && S.sess.rec) { c.recuperacao.cofres = c.recuperacao.cofres || {}; c.recuperacao.cofres[user] = await seal(rec.pub, S.sess.rec); }
               c.usuarios[user] = rec; registrar(c, `Cadastrou @${user} (${nome})${papel === 'gestor' ? ' como gestor de ' + insts.map(k => instMap(c)[k]?.nome).join(', ') : pl ? ' — ' + descPlano(pl, c) : ''}`);
             });
             m.close(); admProfs(); showCredentials(nome, user, pw, true);
@@ -3984,7 +4156,7 @@ async function deleteUser(k, u) {
   const s = userStats()[k] || {atv:0};
   if (!await confirmDlg(`Excluir o usuário ${u.nome}?${s.atv ? ` As ${s.atv} atividade(s) dele continuarão disponíveis para os administradores.` : ''}`, {ok:'Excluir usuário', danger:true})) return;
   try {
-    await saveConfig(c => { delete c.usuarios[k]; registrar(c, `Excluiu @${k} (${u.nome})`); });
+    await saveConfig(c => { delete c.usuarios[k]; if (c.recuperacao?.cofres) delete c.recuperacao.cofres[k]; registrar(c, `Excluiu @${k} (${u.nome})`); });
     if (u.perfil) gh('/gists/' + u.perfil, {method:'DELETE', token:tokOf(u.conta)}).catch(() => {});
     toast('Usuário excluído', 'success'); admProfs();
   } catch (e) { toast(friendlyError(e), 'error'); }
@@ -4165,6 +4337,11 @@ function admSistema() {
     <section class="card form-card"><h3>${ic('clock')} Retenção de arquivos</h3><p>Por quanto tempo os arquivos dos alunos ficam na nuvem. Vale para as atividades criadas a partir de agora; as existentes mantêm o prazo com que foram criadas.</p>
       <div class="input-group" style="max-width:360px"><select class="input" id="sRet">${[10, 15, 30, 60, 90].map(n => `<option value="${n}" ${(c.retencaoDias || RETENCAO_DIAS) === n ? 'selected' : ''}>${n} dias após o prazo</option>`).join('')}</select><button class="btn" id="sRetOk">Salvar</button></div>
       <div class="callout info" style="margin-top:12px">${ic('trash')}<div>Sem prazo, ou em entrega atrasada, conta a partir do envio. A limpeza é feita automaticamente pelo app de professores e administradores enquanto estiverem em uso. Dados da entrega, notas e devolutivas são mantidos. Prazos maiores ocupam mais espaço nas contas do GitHub.</div></div></section>
+    <section class="card form-card"><h3>${ic('key')} Recuperação de contas <span class="badge ${recAtiva(c) ? 'success' : 'muted'}">${recAtiva(c) ? 'ativa' : 'desativada'}</span></h3>
+      <p>Para quando um professor <b>esquece a senha e não baixou o arquivo de recuperação</b>. Com a recuperação ativa, o app de cada usuário guarda no perfil dele uma <b>cópia de segurança cifrada</b> do acesso, que só os administradores conseguem abrir. Em <a href="#/admin/professores">Professores</a>, o botão ${ic('key')} gera uma senha temporária e o professor volta com <b>todas as atividades, entregas e a chave de dados preservadas</b>.</p>
+      ${recAtiva(c) ? `<div class="info-list" style="margin:0 0 12px"><div><span>Ativada em</span><b>${esc(fmtDT(c.recuperacao.ativadoEm))}${c.recuperacao.por ? ' por ' + esc(profName(c.recuperacao.por)) : ''}</b></div><div><span>Chave liberada nesta sessão</span><b>${S.sess.rec ? 'sim' : 'não — saia e entre novamente'}</b></div><div><span>Administradores com a chave</span><b>${Object.keys(c.recuperacao.cofres || {}).length}</b></div></div>` : ''}
+      <div class="callout warn small" style="margin-bottom:12px">${ic('alert')}<div>Cada usuário fica coberto depois de <b>entrar no sistema uma vez</b> com a recuperação ativa. Use a recuperação só a pedido do próprio professor, após confirmar a identidade dele: a senha temporária dá acesso à conta até ele criar a senha pessoal. Toda recuperação fica no histórico e o professor é avisado.</div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">${recAtiva(c) ? `<button class="btn" id="recCob">${ic('users')} Ver quem está coberto</button><button class="btn danger-ghost" id="recOff">${ic('lock')} Desativar</button>` : `<button class="btn primary" id="recOn">${ic('key')} Ativar recuperação de contas</button>`}</div></section>
     <section class="card form-card"><h3>${ic('lock')} Proteção de dados (LGPD) <span class="badge success">ativa</span></h3>
       <p>Cada professor tem uma <b>chave de dados exclusiva</b>, gerada no aparelho dele e liberada só pela senha dele. As entregas, listas de turma e prorrogações são cifradas no aparelho do aluno com essa chave. <b>Você, como gestor, não tem acesso</b> às atividades e aos dados dos alunos de outros professores — vê apenas números de uso. O Aviso de Privacidade aparece para alunos, professores e gestores.</p>
       <div class="info-list" style="margin:0 0 14px"><div><span>Professores com chave de dados</span><b>— (fica no perfil de cada um)</b></div><div><span>Aviso de Privacidade</span><b><a href="javascript:avisoPrivacidade()">ver como aparece</a></b></div></div>
@@ -4207,6 +4384,11 @@ function admSistema() {
     try { await saveConfig(c => { c.lgpd = {encarregado:enc || undefined, contato:contato || undefined}; registrar(c, 'Atualizou o contato do encarregado de dados (LGPD)'); }); toast('Contato salvo', 'success'); } catch (e) { toast(friendlyError(e), 'error'); } };
   $('#sRetOk').onclick = async () => { const v = +$('#sRet').value; try { await saveConfig(c => { c.retencaoDias = v; registrar(c, `Definiu a retenção de arquivos em ${v} dias`); }); toast(`Novas atividades guardarão os arquivos por ${v} dias`, 'success'); } catch (e) { toast(friendlyError(e), 'error'); } };
   $('#sBkp').onclick = () => backupCompleto($('#sBkp'));
+  const rOn = $('#recOn'), rOff = $('#recOff'), rCob = $('#recCob');
+  if (rOn) rOn.onclick = async () => { busy(rOn, true, 'Ativando…'); try { await ativarRecuperacao(true); await ensureCustodia().catch(() => {}); toast('Recuperação de contas ativada. Cada usuário fica coberto ao entrar no sistema.', 'success', 6000); admSistema(); } catch (e) { busy(rOn, false); toast(friendlyError(e), 'error'); } };
+  if (rOff) rOff.onclick = async () => { if (!await confirmDlg('Desativar a recuperação de contas? As cópias de segurança existentes deixam de poder ser abertas, e professores sem arquivo de recuperação não poderão ser recuperados com os dados preservados.', {ok:'Desativar', danger:true})) return;
+    try { await desativarRecuperacao(); ensureCustodia().catch(() => {}); toast('Recuperação de contas desativada', 'success'); admSistema(); } catch (e) { toast(friendlyError(e), 'error'); } };
+  if (rCob) rCob.onclick = () => verificarCobertura(rCob);
   $('#sPub').onclick = async () => { const b = $('#sPub'); busy(b, true, 'Publicando…'); try { await publishApp(); toast('App publicado! Pode levar até 1 minuto para atualizar.', 'success', 5000); admSistema(); } catch (e) { busy(b, false); toast(friendlyError(e), 'error'); } };
 }
 
@@ -4216,14 +4398,14 @@ function admSistema() {
 function viewRecuperar() {
   S.mode = 'prof';
   if (!BOOT) return viewInstall();
-  $('#app').innerHTML = authLayout('Esqueceu a senha?', 'Crie uma senha nova com o seu arquivo de recuperação. Por proteção de dados, só você pode fazer isso — a administração não tem acesso à sua senha nem aos dados dos seus alunos.', `
+  $('#app').innerHTML = authLayout('Esqueceu a senha?', 'Crie uma senha nova com o seu arquivo de recuperação. Sem o arquivo, peça ao administrador da plataforma para recuperar seu acesso.', `
     <div class="card setup-card"><form id="rcForm" autocomplete="off">
       <div class="eyebrow">Recuperar acesso</div><h2>Nova senha</h2>
       <div class="field"><label for="rcUser">Usuário <span class="req">*</span></label><input class="input" id="rcUser" autocapitalize="off" spellcheck="false" value="${esc(store.get('lastUser', ''))}"></div>
       <div class="field"><label for="rcArq">Arquivo de recuperação <span class="req">*</span></label><input class="input" id="rcArq" type="file" accept=".json,application/json" style="padding:9px"><span class="hint">O arquivo <code>chave-recuperacao-….json</code> que você baixou em Configurações.</span></div>
       <div class="row">${pwField('rcPw', 'Senha nova', 'mín. 8 caracteres', 'new-password')}${pwField('rcPw2', 'Confirmar', '', 'new-password')}</div>
       <button class="btn primary lg block" id="rcBtn" type="submit">${ic('key')} Criar senha nova</button>
-      <p class="small muted" style="margin-top:14px">Sem o arquivo não é possível recuperar a conta. Nesse caso, peça ao gestor para excluir seu cadastro e cadastrar você de novo — as entregas protegidas antigas continuarão ilegíveis, por segurança.</p>
+      <div class="callout info small" style="margin-top:14px">${ic('help')}<div><b>Não tem o arquivo?</b> Peça ao administrador da plataforma para <b>recuperar seu acesso</b>. Ele envia uma senha temporária e, se você já tinha entrado no sistema depois que a recuperação foi ativada, suas atividades, entregas e dados continuam todos lá. Você cria uma senha pessoal no próximo acesso.</div></div>
       <p style="text-align:center;margin-top:10px"><a href="#/" class="small">Voltar para a entrada</a></p>
     </form></div>`);
   bindEyes();
@@ -4272,7 +4454,7 @@ function avisoPrivacidade() {
     ${sec('Quem é responsável', `${esc(inst)}, por meio do(a) professor(a) responsável por cada atividade, decide sobre o uso dos dados (controlador, conforme a Lei 13.709/2018 — LGPD). A plataforma ${esc(APP)} é a ferramenta usada para receber os trabalhos.`)}
     ${sec('Quais dados', 'Do aluno: nome, matrícula, e-mail (quando pedido), comentário, link e arquivos enviados, data e hora do envio. Do professor: nome, usuário e e-mail. Não coletamos localização, contatos nem dados de navegação para publicidade.')}
     ${sec('Para quê', 'Somente para receber, avaliar e devolver os trabalhos acadêmicos, emitir o comprovante de envio e permitir a consulta da avaliação pelo protocolo. Os dados não são vendidos, não são usados para propaganda e não são compartilhados com terceiros.')}
-    ${sec('Como protegemos', 'Criptografia no aparelho do aluno com a chave exclusiva do professor (que só a senha dele libera); senhas nunca são armazenadas; o gestor da plataforma vê apenas números (quantidade de atividades e entregas), nunca nomes, trabalhos ou notas de alunos de outros professores.')}
+    ${sec('Como protegemos', 'Criptografia no aparelho do aluno com a chave exclusiva do professor (que só a senha dele libera); senhas nunca são armazenadas; ' + (recAtiva() ? 'se o professor perder a senha, a administração pode restaurar o acesso dele com uma senha temporária entregue só a ele — cada restauração é registrada e o professor é avisado; ' : '') + 'o gestor da plataforma vê apenas números (quantidade de atividades e entregas), nunca nomes, trabalhos ou notas de alunos de outros professores.')}
     ${sec('Onde ficam guardados', 'Em servidores do GitHub (Microsoft), que podem estar fora do Brasil. Como o conteúdo vai criptografado, o provedor não consegue lê-lo (transferência internacional com garantias, art. 33 da LGPD).')}
     ${sec('Por quanto tempo', `Os arquivos enviados ficam guardados por até ${ret} dias após o prazo da atividade (ou após o envio) e depois são apagados automaticamente. Os dados da entrega e a avaliação permanecem enquanto a atividade existir, e o professor pode excluí-los a qualquer momento.`)}
     ${sec('Seus direitos', `Você pode pedir confirmação, acesso, correção ou exclusão dos seus dados (art. 18 da LGPD). O aluno pode excluir a própria entrega em <b>Minhas entregas</b>, no mesmo aparelho em que enviou. Para os demais pedidos, fale com o(a) professor(a) da atividade${contato ? ` ou com o encarregado de dados${enc ? ` (${esc(enc)})` : ''}: <b class="selectable">${esc(contato)}</b>` : ' ou com a coordenação da instituição'}.`)}
@@ -4753,7 +4935,7 @@ if (S.sess) {
   startPolling();
   $('#app').innerHTML = `<div style="height:100vh;display:grid;place-items:center">${ic('loader', 'spin')}</div>`;
   if (/^#\/(entregar|e)\//.test(location.hash)) route();
-  else watchConfig().catch(() => {}).then(() => S.sess && loadPerfil()).then(() => ensureLinkKeys()).then(() => ensureInstituicoes()).then(() => ensurePlanos()).catch(() => {}).then(() => ensureChaveSistema()).catch(() => {}).then(() => ensureIndicacao()).catch(() => {}).then(() => ensureChaveDados()).catch(() => {}).then(() => autoUpdatePublished()).catch(() => {}).finally(() => { if (S.sess) route(); });
+  else watchConfig().catch(() => {}).then(() => S.sess && loadPerfil()).then(() => ensureLinkKeys()).then(() => ensureInstituicoes()).then(() => ensurePlanos()).catch(() => {}).then(() => ensureChaveSistema()).catch(() => {}).then(() => ensureIndicacao()).catch(() => {}).then(() => ensureChaveDados()).catch(() => {}).then(() => ensureChaveRecuperacao()).catch(() => {}).then(() => ensureCustodia()).catch(() => {}).then(() => autoUpdatePublished()).catch(() => {}).finally(() => { if (S.sess) route(); });
 } else route();
 </script>
 </body>
