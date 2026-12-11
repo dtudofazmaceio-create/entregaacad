@@ -270,12 +270,12 @@ select.input{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xml
 .m-only{display:none}
 
 /* ---------- Admin ---------- */
-.u-head,.u-row{display:grid;grid-template-columns:minmax(220px,2.4fr) 1fr .8fr .8fr 1.3fr auto;gap:14px;align-items:center;padding:12px 20px}
+.u-head,.u-row{display:grid;grid-template-columns:minmax(220px,2.4fr) 1fr .8fr .8fr 1.3fr 320px;gap:14px;align-items:center;padding:12px 20px}
 .u-head{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--surface-2);border-bottom:1px solid var(--border)}
 .u-row{border-bottom:1px solid var(--border)}
 .u-row:last-child{border-bottom:0}
 .u-row.off .who{opacity:.55}
-.u-actions{display:flex;gap:2px;justify-content:flex-end}
+.u-actions{display:flex;gap:4px;justify-content:flex-end;flex-wrap:wrap}
 .conta-card{padding:20px;display:flex;flex-direction:column;gap:14px;text-align:left}
 .meter{height:8px;border-radius:99px;background:var(--surface-2);border:1px solid var(--border);overflow:hidden}
 .meter i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .4s}
@@ -560,7 +560,7 @@ select.input{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xml
 .lock-hero .lk .ic{width:36px;height:36px}
 .lock-hero h2{font-size:23px;letter-spacing:-.02em;margin-bottom:6px}
 .lock-hero p{color:var(--text-2);max-width:520px;margin:0 auto}
-@media (min-width:861px){.as-grid{grid-template-columns:minmax(200px,2.2fr) 1.1fr .9fr .8fr 1.3fr 210px}}
+@media (min-width:861px){.as-grid{grid-template-columns:minmax(200px,2.2fr) 1.1fr .9fr .8fr 1.3fr 360px}}
 </style>
 </head>
 <body>
@@ -581,7 +581,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
    ========================================================= */
 const APP_SOURCE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 const APP = 'EntregaAcadêmica';
-const APP_VERSION = '6.2';           // versão deste arquivo
+const APP_VERSION = '6.3';           // versão deste arquivo
 const SHORT_LINK_MIN = '5.1';        // versão publicada mínima que entende links curtos (#/e/…)
 const verNum = v => String(v || '0').split('.').map(Number).reduce((a, n, i) => a + n / Math.pow(1000, i), 0);
 const TAG = '[EA]';
@@ -1449,7 +1449,7 @@ async function recuperarComCustodia(k, p) {
   await saveConfig(c => {
     const x = c.usuarios[k]; if (!x || x.pub?.x !== u.pub.x) throw new Error('O cadastro deste usuário mudou. Atualize a página e tente de novo.');
     x.chave = chave; x.trocarSenha = true; x.sessaoRev = Date.now();
-    x.recuperacao = {em:new Date().toISOString(), por:S.sess.user, tipo:'completa'};
+    x.recuperacao = {em:new Date().toISOString(), por:S.sess.user, tipo:'completa'}; if (c.pedidosRecup) delete c.pedidosRecup[k];
     registrar(c, `Recuperou o acesso de @${k} (${u.nome}) — dados preservados`);
   });
   return pw;
@@ -1471,7 +1471,7 @@ async function redefinirChaveNova(k, p) {
     if (c.sisPub && S.sess.sis) x.chaveSis = {rev:c.sisRev, box: await seal(keys.pub, S.sess.sis)}; else delete x.chaveSis;
     if (c.pages?.cofres?.[k]) delete c.pages.cofres[k];
     if (c.recuperacao?.cofres?.[k]) { if (S.sess.rec && x.papel === 'admin') c.recuperacao.cofres[k] = await seal(keys.pub, S.sess.rec); else delete c.recuperacao.cofres[k]; }
-    x.recuperacao = {em:new Date().toISOString(), por:S.sess.user, tipo:'chave-nova'};
+    x.recuperacao = {em:new Date().toISOString(), por:S.sess.user, tipo:'chave-nova'}; if (c.pedidosRecup) delete c.pedidosRecup[k];
     registrar(c, `Redefiniu o acesso de @${k} (${u.nome}) com chave nova`);
   });
   return pw;
@@ -1525,6 +1525,33 @@ async function verificarCobertura(btn) {
     footer:'<button class="btn primary" data-close>Fechar</button>'});
 }
 window.recuperarContaDialog = recuperarContaDialog;
+// gestor da instituição não abre as cópias de segurança: ele pede, e um administrador recupera
+const btnPedidoRecup = uk => S.conf?.pedidosRecup?.[uk]
+  ? `<button class="btn sm" data-grc="${esc(uk)}" title="Pedido enviado ao administrador">${ic('clock')} Recuperação pedida</button>`
+  : `<button class="btn sm" data-grc="${esc(uk)}" title="Professor esqueceu a senha">${ic('key')} Recuperar acesso</button>`;
+function pedidoRecupDialog(uk, inst) {
+  const u = S.conf.usuarios[uk]; if (!u) return;
+  const pd = S.conf.pedidosRecup?.[uk];
+  modal({title:'Recuperar acesso', size:'sm', body: pd
+    ? `<p style="color:var(--text-2)">O pedido de recuperação de <b>${esc(u.nome)}</b> foi enviado ${esc(rel(pd.em))} por ${esc(profName(pd.por))}. Um administrador vai gerar a senha temporária e enviá-la ao professor.</p>`
+    : `<p style="color:var(--text-2);margin-bottom:12px">Use quando <b>${esc(u.nome)}</b> esqueceu a senha e não tem o arquivo de recuperação. O pedido vai para a administração da plataforma, que gera uma <b>senha temporária</b> e envia ao professor — as atividades e entregas dele são preservadas.</p>
+      <label class="check" style="margin:0"><input type="checkbox" id="prConf"><span>Confirmei a identidade do professor e o pedido partiu dele(a).</span></label>`,
+    footer: pd ? `<button class="btn danger-ghost" id="prCancel">Cancelar pedido</button><button class="btn primary" data-close>Fechar</button>`
+      : `<button class="btn ghost" data-close>Cancelar</button><button class="btn primary" id="prOk">${ic('send')} Pedir recuperação</button>`,
+    onMount(m) {
+      const ok = m.$('#prOk'); if (ok) ok.onclick = async () => {
+        if (!m.$('#prConf').checked) return toast('Confirme a identidade do professor antes de continuar.', 'error');
+        busy(ok, true, 'Enviando…');
+        try { await saveConfig(c => { c.pedidosRecup = c.pedidosRecup || {}; c.pedidosRecup[uk] = {em:new Date().toISOString(), por:S.sess.user, inst}; registrar(c, `Pediu a recuperação do acesso de @${uk}`); });
+          m.close(); toast('Pedido enviado ao administrador da plataforma.', 'success', 5000); paintInstituicao(); }
+        catch (e) { busy(ok, false); toast(friendlyError(e), 'error'); }
+      };
+      const cc = m.$('#prCancel'); if (cc) cc.onclick = async () => {
+        try { await saveConfig(c => { if (c.pedidosRecup) delete c.pedidosRecup[uk]; registrar(c, `Cancelou o pedido de recuperação de @${uk}`); }); m.close(); paintInstituicao(); }
+        catch (e) { toast(friendlyError(e), 'error'); }
+      };
+    }});
+}
 // histórico de ações administrativas (guardado na configuração, últimas 300)
 function registrar(c, acao) {
   c.log = Array.isArray(c.log) ? c.log : [];
@@ -3469,7 +3496,7 @@ function admPlanos() {
         <div class="u-hide small">${i.ate ? esc(fmtDia(i.ate)) : '—'}</div>
         <div class="u-hide small">${i.ate ? (i.dias >= 0 ? `${i.dias} dia${i.dias === 1 ? '' : 's'}` : `<span style="color:var(--danger)">há ${-i.dias} dia${i.dias === -1 ? '' : 's'}</span>`) : '—'}</div>
         <div><span class="badge ${i.k}">${esc(i.t)}</span></div>
-        <div class="u-actions">${i.tipo === 'teste' || i.tipo === 'assinante' ? `<button class="btn sm" data-asx="${esc(k)}" title="${i.tipo === 'teste' ? 'Mais 7 dias de teste' : 'Renovar por mais um período do plano'}">${ic('plus')}${i.tipo === 'teste' ? '7 dias' : 'Renovar'}</button>` : ''}<button class="btn sm ghost" data-asg="${esc(k)}">${ic('calendar')} Gerenciar</button></div></div>`).join('') || '<div class="empty" style="padding:28px"><p>Nenhum professor neste filtro.</p></div>'}
+        <div class="u-actions">${i.tipo === 'teste' || i.tipo === 'assinante' ? `<button class="btn sm" data-asx="${esc(k)}" title="${i.tipo === 'teste' ? 'Mais 7 dias de teste' : 'Renovar por mais um período do plano'}">${ic('plus')}${i.tipo === 'teste' ? '7 dias' : 'Renovar'}</button>` : ''}<button class="btn sm ghost" data-asg="${esc(k)}">${ic('calendar')} Gerenciar</button><button class="btn sm ghost" data-asr="${esc(k)}" title="Professor esqueceu a senha">${ic('key')} Recuperar acesso</button></div></div>`).join('') || '<div class="empty" style="padding:28px"><p>Nenhum professor neste filtro.</p></div>'}
     </section>
     <section class="card" style="margin-bottom:18px"><div class="card-head"><h3>${ic('cap')} Contratos de instituições</h3><a class="btn sm ghost" href="#/admin/instituicoes">Instituições ${ic('chevron')}</a></div>
       ${contratos.map(({k, ci}) => `<div class="feed-item" data-ict="${esc(k)}">${avatar(instNome(k))}<div class="t"><b>${esc(instNome(k))}</b><small>${ci ? `${esc(ci.plano?.nome || 'Plano')}${ci.a.valor ? ' · ' + esc(precoTxt(ci.a.valor)) : ''} · ${vagasUsadas(k)}${ci.max ? ' de ' + ci.max : ''} professor(es) pelo contrato` : 'Sem contrato — os professores pagam individualmente'}</small></div>${ci ? `<span class="badge ${ci.k}">${esc(ci.t)}</span>` : '<span class="btn sm">Criar contrato</span>'}</div>`).join('')}
@@ -3486,6 +3513,7 @@ function admPlanos() {
   const qi = $('#asQ'); qi.oninput = () => { S.asQ = qi.value; clearTimeout(qi._t); qi._t = setTimeout(() => { admPlanos(); const n2 = $('#asQ'); n2.focus(); n2.setSelectionRange(n2.value.length, n2.value.length); }, 200); };
   $$('[data-asg]').forEach(b => b.onclick = () => assinaturaDialog(b.dataset.asg));
   $$('[data-asx]').forEach(b => b.onclick = () => extRapida(b.dataset.asx));
+  $$('[data-asr]').forEach(b => b.onclick = () => recuperarContaDialog(b.dataset.asr));
   $$('[data-ict]').forEach(b => b.onclick = () => contratoDialog(b.dataset.ict));
   $('#cbSalvar').onclick = async () => {
     const bloquear = $('#cbBloq').checked, carenciaDias = +$('#cbCar').value, contato = $('#cbCont').value.trim(), instrucoes = $('#cbInst').value.trim();
@@ -3684,7 +3712,7 @@ function paintInstituicao() {
           <div class="u-hide small">@${esc(uk)}</div><div class="u-hide small">${i.ate ? esc(fmtDia(i.ate)) : '—'}</div>
           <div class="u-hide small">${i.ate ? (i.dias >= 0 ? `${i.dias} dia${i.dias === 1 ? '' : 's'}` : 'vencido') : '—'}</div>
           <div><span class="badge ${i.k}">${esc(i.t)}</span>${u.trocarSenha ? ' <span class="badge warn">1º acesso pendente</span>' : ''}</div>
-          <div class="u-actions"><button class="btn sm" data-gac="${esc(uk)}">${ic('calendar')} Alterar acesso</button><button class="btn sm icon ghost" data-gsu="${esc(uk)}" title="${u.plano.suspenso ? 'Reativar' : 'Suspender'}">${ic(u.plano.suspenso ? 'unlock' : 'lock')}</button></div></div>`; }).join('')
+          <div class="u-actions">${btnPedidoRecup(uk)}<button class="btn sm" data-gac="${esc(uk)}">${ic('calendar')} Alterar acesso</button><button class="btn sm icon ghost" data-gsu="${esc(uk)}" title="${u.plano.suspenso ? 'Reativar' : 'Suspender'}">${ic(u.plano.suspenso ? 'unlock' : 'lock')}</button></div></div>`; }).join('')
         || `<div class="empty" style="padding:32px 20px"><div class="empty-ic">${ic('users')}</div><h3>Nenhum professor ainda</h3><p>Use “Cadastrar professor” para gerar o link de cadastro e enviar por WhatsApp ou e-mail.</p></div>`}
     </section>
     ${cvs.length ? `<section class="card" style="margin-bottom:18px"><div class="card-head"><h3>${ic('link')} Links de cadastro aguardando <span class="count">${cvs.length}</span></h3></div>
@@ -3692,13 +3720,14 @@ function paintInstituicao() {
         <button class="btn sm" data-gcv="${esc(id)}" ${c.seg ? '' : 'disabled'}>${ic('share')} Enviar</button><button class="btn sm icon ghost" data-gcr="${esc(id)}" title="Cancelar link" style="color:var(--danger)">${ic('trash')}</button></div>`).join('')}
     </section>` : ''}
     ${outros.length ? `<section class="card" style="margin-bottom:18px"><div class="card-head"><h3>${ic('cap')} Também lecionam aqui</h3><span class="muted small">assinatura própria · não usam vagas</span></div>
-      ${outros.map(([uk, u]) => `<div class="feed-item" style="cursor:default">${avatar(u.nome)}<div class="t"><b>${esc(u.nome)}</b><small>@${esc(uk)}</small></div></div>`).join('')}</section>` : ''}
+      ${outros.map(([uk, u]) => `<div class="feed-item" style="cursor:default">${avatar(u.nome)}<div class="t"><b>${esc(u.nome)}</b><small>@${esc(uk)}</small></div>${btnPedidoRecup(uk)}</div>`).join('')}</section>` : ''}
     <div class="callout success">${ic('lock')}<div><b>Proteção de dados (LGPD):</b> como gestor, você controla quem tem acesso pela instituição, mas não vê as atividades nem os dados dos alunos de cada professor.</div></div>`);
   $$('#gInsts button').forEach(b => b.onclick = () => { S.gInst = b.dataset.k; paintInstituicao(); });
   const gn = $('#gNovo'); if (gn) gn.onclick = () => conviteInstDialog(k);
   const gg = $('#gGrupo'); if (gg) gg.onclick = () => conviteInstDialog(k, true);
   $$('[data-gac]').forEach(b => b.onclick = () => gestorAcessoDialog(b.dataset.gac));
   $$('[data-gsu]').forEach(b => b.onclick = () => gestorSuspender(b.dataset.gsu));
+  $$('[data-grc]').forEach(b => b.onclick = () => pedidoRecupDialog(b.dataset.grc, k));
   $$('[data-gcv]').forEach(b => b.onclick = async () => { try { const kk = await sisKey(); if (!kk) throw 0; mostraConvite(b.dataset.gcv, await unseal(kk, S.conf.convites[b.dataset.gcv].seg)); } catch { toast('Não foi possível abrir o link. Saia e entre novamente.', 'error'); } });
   $$('[data-gcr]').forEach(b => b.onclick = async () => {
     if (!await confirmDlg('Cancelar este link de cadastro? Quem ainda não se cadastrou não conseguirá mais usá-lo.', {ok:'Cancelar link', danger:true})) return;
@@ -4010,8 +4039,12 @@ function admProfs() {
   if (S.admInst && !instMap()[S.admInst]) S.admInst = '';
   const fi = S.admInst || '';
   const us = Object.entries(S.conf.usuarios).filter(([k, u]) => (!q || norm(k + ' ' + u.nome + ' ' + (u.email || '')).includes(q)) && (!fi || instsOf(u).includes(fi))).sort((a, b) => a[1].nome.localeCompare(b[1].nome));
+  const pedidos = Object.entries(S.conf.pedidosRecup || {}).filter(([k]) => S.conf.usuarios[k]);
   admBody(`
     ${syncWarnings()}
+    ${pedidos.length ? `<section class="card" style="margin-bottom:18px"><div class="card-head"><h3>${ic('key')} Pedidos de recuperação de acesso <span class="count">${pedidos.length}</span></h3></div>
+      ${pedidos.map(([k, pd]) => `<div class="feed-item" style="cursor:default">${avatar(S.conf.usuarios[k].nome)}<div class="t"><b>${esc(S.conf.usuarios[k].nome)}</b><small>@${esc(k)} · pedido por ${esc(profName(pd.por))}${pd.inst && instNome(pd.inst) ? ' (' + esc(instNome(pd.inst)) + ')' : ''} · ${esc(rel(pd.em))}</small></div>
+        <button class="btn sm primary" data-act="recup" data-u="${esc(k)}">${ic('key')} Recuperar</button><button class="btn sm icon ghost" data-pdx="${esc(k)}" title="Descartar pedido">${ic('x')}</button></div>`).join('')}</section>` : ''}
     <div class="callout success" style="margin-bottom:18px">${ic('lock')}<div><b>Proteção de dados (LGPD):</b> você gerencia os acessos, mas não vê as atividades nem os dados dos alunos dos professores — apenas a quantidade de atividades e de entregas de cada um.</div></div>
     <section class="card">
       <div class="card-head"><h3>${ic('users')} Usuários <span class="count">${us.length}${us.length !== Object.keys(S.conf.usuarios).length ? ' de ' + Object.keys(S.conf.usuarios).length : ''}</span></h3>
@@ -4025,12 +4058,12 @@ function admProfs() {
           <div class="who">${avatar(u.nome)}<div style="min-width:0"><b>${esc(u.nome)}${me ? ' <span class="badge muted" style="height:20px">você</span>' : ''}</b><small>@${esc(k)}${multiInst() ? ' · ' + esc(instsNomes(u)) : ''}${u.indicadoPor ? ' · indicado por ' + esc(profName(u.indicadoPor)) : ''}${u.email ? ' · ' + esc(u.email) : ''}${Object.keys(S.conf.contas).length > 1 ? ' · conta ' + esc(u.conta) : ''}</small></div></div>
           <div class="u-hide">${u.papel === 'admin' ? '<span class="badge accent">Administrador</span>' : u.papel === 'gestor' ? '<span class="badge info">Gestor</span>' : '<span class="badge muted">Professor</span>'}</div>
           <div class="u-hide"><b>${s.atv}</b></div><div class="u-hide"><b>${s.ent}</b></div>
-          <div style="display:flex;gap:4px;flex-wrap:wrap">${u.ativo === false ? '<span class="badge danger">Desativado</span>' : u.trocarSenha ? '<span class="badge warn">Aguardando 1º acesso</span>' : '<span class="badge success">Ativo</span>'}${planoBadge(u)}</div>
+          <div style="display:flex;gap:4px;flex-wrap:wrap">${u.ativo === false ? '<span class="badge danger">Desativado</span>' : u.trocarSenha ? '<span class="badge warn">Aguardando 1º acesso</span>' : '<span class="badge success">Ativo</span>'}${planoBadge(u)}${S.conf.pedidosRecup?.[k] ? '<span class="badge danger">Pediu recuperação</span>' : ''}</div>
           <div class="u-actions">
             ${u.papel === 'professor' ? `<button class="btn sm icon ghost" data-act="plano" data-u="${esc(k)}" title="Assinatura e acesso">${ic('calendar')}</button>` : ''}
             <button class="btn sm icon ghost" data-act="edit" data-u="${esc(k)}" title="Editar">${ic('edit')}</button>
             ${me ? '' : `
-            <button class="btn sm icon ghost" data-act="recup" data-u="${esc(k)}" title="Recuperar acesso (senha esquecida)">${ic('key')}</button>
+            <button class="btn sm ${S.conf.pedidosRecup?.[k] ? 'primary' : ''}" data-act="recup" data-u="${esc(k)}" title="Professor esqueceu a senha">${ic('key')} Recuperar acesso</button>
             <button class="btn sm icon ghost" data-act="toggle" data-u="${esc(k)}" title="${u.ativo === false ? 'Reativar' : 'Desativar'}">${ic(u.ativo === false ? 'unlock' : 'lock')}</button>
             <button class="btn sm icon ghost" data-act="del" data-u="${esc(k)}" title="Excluir" style="color:var(--danger)">${ic('trash')}</button>`}
           </div></div>`; }).join('') || '<div class="empty"><p>Nenhum usuário encontrado.</p></div>'}
@@ -4050,6 +4083,8 @@ function admProfs() {
     if (b.dataset.act === 'del') deleteUser(k, u);
     if (b.dataset.act === 'recup') recuperarContaDialog(k);
   });
+  $$('[data-pdx]').forEach(b => b.onclick = async () => { const k = b.dataset.pdx;
+    try { await saveConfig(c => { if (c.pedidosRecup) delete c.pedidosRecup[k]; registrar(c, `Descartou o pedido de recuperação de @${k}`); }); admProfs(); } catch (e) { toast(friendlyError(e), 'error'); } });
 }
 function leastLoadedConta() {
   const cnt = Object.fromEntries(Object.keys(S.conf.contas).map(c => [c, 0]));
@@ -4156,7 +4191,7 @@ async function deleteUser(k, u) {
   const s = userStats()[k] || {atv:0};
   if (!await confirmDlg(`Excluir o usuário ${u.nome}?${s.atv ? ` As ${s.atv} atividade(s) dele continuarão disponíveis para os administradores.` : ''}`, {ok:'Excluir usuário', danger:true})) return;
   try {
-    await saveConfig(c => { delete c.usuarios[k]; if (c.recuperacao?.cofres) delete c.recuperacao.cofres[k]; registrar(c, `Excluiu @${k} (${u.nome})`); });
+    await saveConfig(c => { delete c.usuarios[k]; if (c.recuperacao?.cofres) delete c.recuperacao.cofres[k]; if (c.pedidosRecup) delete c.pedidosRecup[k]; registrar(c, `Excluiu @${k} (${u.nome})`); });
     if (u.perfil) gh('/gists/' + u.perfil, {method:'DELETE', token:tokOf(u.conta)}).catch(() => {});
     toast('Usuário excluído', 'success'); admProfs();
   } catch (e) { toast(friendlyError(e), 'error'); }
